@@ -203,7 +203,7 @@ export default function App() {
           <div className="panel">
 
             {pestana === 'Inicio' && <>
-              {avisos.map((a) => <article key={a.id} className={`alerta ${a.nivel}`}>
+              {avisos.map((a) => <article key={a.id} className={`alerta nivel-${a.nivel}`}>
                 <b><Icono n="exclamation-triangle-fill" /> {a.titulo}</b><p>{a.texto}</p>
                 <small>{a.nivel.toUpperCase()} · {a.fuente}{/^\d{2}\/\d{2}\/\d{4}$/.test(a.fuente) ? null : <> · <Fecha t={a.creado} /></>}</small></article>)}
               <div className={`resumen ${nivel}`}>

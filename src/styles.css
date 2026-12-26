@@ -99,8 +99,8 @@ ul { list-style: none; padding: 0; } li { padding: 6px 0; border-bottom: 1px sol
 .resumen.evac { border-color: #ff4d4d; } .resumen.alerta { border-color: #ffb020; } .resumen.normal { border-color: #3ecf8e; }
 .alerta { border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; background: #423012; border-left: 6px solid #ffb020; }
 .alerta p { margin: 4px 0; white-space: pre-line; }
-.alerta.informativa, .alerta.preventiva { background: #13294a; border-color: #4aa8ff; }
-.alerta.alerta, .alerta.emergencia { background: #45141c; border-color: #ff4d4d; }
+.alerta.nivel-informativa, .alerta.nivel-preventiva { background: #13294a; border-color: #4aa8ff; }
+.alerta.nivel-alerta, .alerta.nivel-emergencia { background: #45141c; border-color: #ff4d4d; }
 form label { display: block; margin: 10px 0; }
 textarea { font: inherit; color: inherit; background: #13294a; border: 1px solid #31537c; border-radius: 6px; padding: 8px; width: 100%; }
 .categorias { border: 0; padding: 0; margin: 8px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
