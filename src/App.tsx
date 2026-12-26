@@ -230,7 +230,7 @@ export default function App() {
                 <button onClick={() => elegirPestana('Guía')}><Icono n="life-preserver" />Qué hacer</button>
                 <button onClick={() => elegirPestana('Río')}><Icono n="graph-up" />El río</button>
                 <button onClick={compartir}><Icono n="share" />Compartir</button>
-                <a href={`https://wa.me/?text=${encodeURIComponent('Altura del río y zonas bajas en Formosa y Clorinda: https://alertaformosa.github.io/')}`} target="_blank" rel="noreferrer"><Icono n="whatsapp" />WhatsApp</a>
+                <a href={`https://wa.me/?text=${encodeURIComponent('Altura del río y zonas bajas en Formosa y Clorinda: https://alertaformosa.com.ar/')}`} target="_blank" rel="noreferrer"><Icono n="whatsapp" />WhatsApp</a>
               </div>
               <Instalar />
               <p className="nota">Herramienta ciudadana, no oficial. No reemplaza a Defensa Civil ni a Prefectura.</p>

@@ -3,7 +3,7 @@
 Altura del río Paraguay, cotas del terreno y servicios de emergencia de Formosa Capital y Clorinda.
 **No reemplaza a los organismos oficiales de emergencia.**
 
-Sitio: https://alertaformosa.github.io/
+Sitio: https://alertaformosa.com.ar/
 
 ## Comunidad y administración
 Reportes ciudadanos, centros de evacuados y avisos usan Supabase (`supabase/migrations`). Panel: `/#/admin`.

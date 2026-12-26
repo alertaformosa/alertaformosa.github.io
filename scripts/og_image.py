@@ -49,7 +49,7 @@ t(60, 112, "AlertaFormosa", fuente("segoeuib.ttf", 86), "#ffffff")
 t(64, 240, "¿Cómo está el río\ny tu barrio?", fuente("segoeuib.ttf", 46), "#ffffff")
 t(64, 384, "Altura del río · Cotas del terreno\nSimulador · Emergencias", fuente("segoeui.ttf", 30), "#c9e2df")
 d.rounded_rectangle([64 * S, 478 * S, 522 * S, 534 * S], radius=28 * S, fill="#ffffff")
-t(90, 486, "alertaformosa.github.io", fuente("segoeuib.ttf", 30), "#173e45")
+t(90, 486, "alertaformosa.com.ar", fuente("segoeuib.ttf", 30), "#173e45")
 t(64, 596, "Herramienta ciudadana, no oficial · Cotas: GEOFOR", fuente("segoeui.ttf", 18), "#d5e6f3")
 
 img.resize((W, H), Image.LANCZOS).save(RAIZ / "public/og.jpg", quality=88, optimize=True)
