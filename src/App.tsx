@@ -315,19 +315,18 @@ export default function App() {
               <h2>Teléfonos</h2>
               <div className="numeros">{NUMEROS.map(([n, d]) => <a key={n} href={`tel:${n}`}><b>{n}</b><span>{d}</span></a>)}</div>
               <h3>Centros de evacuados</h3>
-              {centros.length ? <ul>{centros.map((c) => <li key={c.id}>
+              {centros.length > 0 && <ul>{centros.map((c) => <li key={c.id}>
                 <b>{c.nombre}</b> <span className={`chip ${c.estado}`}>{ESTADOS_CENTRO[c.estado]}</span>
                 <br /><small>{[c.direccion, c.servicios].filter(Boolean).join(' · ')}{c.capacidad != null ? ` · ${c.alojados ?? '?'} de ${c.capacidad} lugares ocupados` : ''}</small>
                 <br /><small>Actualizado <Fecha t={c.actualizado} /></small><br />
                 {c.telefono && <a href={`tel:${c.telefono}`}>{c.telefono}</a>}
                 {c.lat != null && c.lon != null && <> <a href={comoLlegar([c.lon, c.lat])} target="_blank" rel="noreferrer">Cómo llegar</a></>}
-              </li>)}</ul> : <>
+              </li>)}</ul>}
               {ciudad === 'Clorinda' ? <>
                 <p><a href="tel:+543718688787"><b>Comando de Emergencia Clorinda: 3718 688787</b></a> (24 h)</p>
-                <ul><li>Polideportivo del barrio Cooperativo (llamar antes)</li><li>EPEP N.º 410</li><li>EPEP N.º 397</li></ul>
-                <p className="nota fuerte">Información tomada de notas de prensa de diciembre de 2026, sin verificación con el organismo. No se conoce su capacidad actual. Llamá antes de trasladarte.</p>
-              </> : <p className="nota fuerte">Todavía no tenemos un listado verificado de centros en Formosa Capital. Consultá al 103 (Defensa Civil) o al 911.</p>}
-              </>}
+                <ul><li>EPEP N.º 410</li><li>EPEP N.º 397</li></ul>
+                <p className="nota fuerte">Información de prensa y redes de diciembre de 2026, sin verificación con el organismo. Llamá antes de trasladarte.</p>
+              </> : <p className="nota fuerte">{centros.length ? 'Listado parcial y sin confirmar.' : 'Todavía no tenemos un listado de centros en Formosa Capital.'} Consultá al 103 (Defensa Civil) o al 911 antes de trasladarte.</p>}
               <h3>Salud, seguridad y bomberos en {ciudad}</h3>
               <ul>{servicios?.features.filter((s) => s.properties.ciudad === ciudad).sort((a, b) => a.properties.tipo.localeCompare(b.properties.tipo)).map((s) =>
                 <li key={s.properties.osm}>
