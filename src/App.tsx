@@ -41,7 +41,7 @@ const HOJAS: Hoja[] = ['min', 'medio', 'alto']
 const NOMBRES_CAPAS: Record<keyof Capas, string> = {
   franjas: 'Cotas del terreno (GEOFOR)',
   simulacion: 'Simulación de altura (hipotética)',
-  agua: 'Agua detectada el 24/12 (Sentinel-1, vía GEOFOR)',
+  agua: 'Agua detectada el 24/12 (foto fija, no se actualiza)',
   original: 'Mapa original de GEOFOR superpuesto',
   servicios: 'Salud, seguridad y bomberos (OSM)',
   barrios: 'Nombres de barrios (OSM)',

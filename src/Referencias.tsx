@@ -25,7 +25,7 @@ export default function Referencias({ ciudad, capas, reportes, centros }: { ciud
       </>}
 
       <h4>En el mapa</h4>
-      {formosa && capas.agua && <div className="ref"><i style={{ background: '#3f7fc4' }} /><span>Agua el 24/12 (Sentinel-1), con recortes</span></div>}
+      {formosa && capas.agua && <div className="ref"><i style={{ background: '#3f7fc4' }} /><span>Agua detectada el 24/12 (no se actualiza)</span></div>}
       {capas.servicios && Object.values(SERVICIOS).map((s) => <div key={s.letra} className="ref"><em style={{ background: s.color }}>{s.letra}</em><span>{s.nombre}</span></div>)}
       {capas.terraplenes && <div className="ref"><i style={{ background: '#5b3a1a', height: 4 }} /><span>Terraplén en OpenStreetMap (incompleto)</span></div>}
 
