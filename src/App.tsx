@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import MapView, { type Capas } from './MapView'
+import MiPlan from './MiPlan'
 import Grafico from './Grafico'
 import Referencias from './Referencias'
 import { SERVICIOS } from './estilos'
@@ -15,15 +16,15 @@ type Barrios = FC<GeoJSON.Point, { nombre: string; ciudad: Ciudad; franjas?: num
 type Servicios = FC<GeoJSON.Point, { nombre: string; ciudad: Ciudad; tipo: string; telefono: string; direccion: string; osm: string }>
 
 const PESTANAS = ['Inicio', 'Simulador', 'Reportar', 'Emergencias', 'Más'] as const
-const SECCIONES = ['Río', 'Cuenca', 'Clima', 'Lugar', 'Guía', 'Capas'] as const
+const SECCIONES = ['Mi plan', 'Río', 'Cuenca', 'Clima', 'Lugar', 'Guía', 'Capas'] as const
 type Pestana = (typeof PESTANAS)[number] | (typeof SECCIONES)[number]
 
 const ICONOS: Record<Pestana, string> = {
   Inicio: 'house-door', Simulador: 'sliders', Reportar: 'megaphone', Emergencias: 'telephone-plus', Más: 'grid',
-  Río: 'graph-up', Cuenca: 'water', Clima: 'cloud-sun', Lugar: 'geo-alt', Guía: 'life-preserver', Capas: 'layers',
+  'Mi plan': 'backpack2', Río: 'graph-up', Cuenca: 'water', Clima: 'cloud-sun', Lugar: 'geo-alt', Guía: 'life-preserver', Capas: 'layers',
 }
 const DETALLE: Record<(typeof SECCIONES)[number], string> = {
-  Río: 'Altura y pronóstico', Cuenca: 'Río arriba y abajo', Clima: 'Lluvia y tiempo',
+  'Mi plan': 'Mochila y «Estoy a salvo»', Río: 'Altura y pronóstico', Cuenca: 'Río arriba y abajo', Clima: 'Lluvia y tiempo',
   Lugar: 'Cota de una zona', Guía: 'Qué hacer', Capas: 'Elegir qué ver',
 }
 // Escenario compartido por enlace (?c=Clorinda, ?altura=10.73, ?p=lat,lon)
@@ -222,6 +223,7 @@ export default function App() {
               </div>
               <button className="principal ancho grande" onClick={() => ubicar(irA)}><Icono n="geo-alt-fill" /> ¿Cómo está mi zona?</button>
               {aviso && <p className="nota fuerte" role="status">{aviso}</p>}
+              <button className="ancho grande" onClick={() => elegirPestana('Mi plan')}><Icono n="backpack2" /> Mi plan de evacuación</button>
               <div className="accesos">
                 <button onClick={() => elegirPestana('Reportar')}><Icono n="megaphone" />Reportar</button>
                 <button onClick={() => elegirPestana('Emergencias')}><Icono n="telephone" />Teléfonos</button>
@@ -238,6 +240,7 @@ export default function App() {
             {pestana === 'Más' && <div className="accesos">
               {SECCIONES.map((x) => <button key={x} onClick={() => elegirPestana(x)}><Icono n={ICONOS[x]} />{x}<small>{DETALLE[x]}</small></button>)}
             </div>}
+            {pestana === 'Mi plan' && <MiPlan />}
             {pestana === 'Cuenca' && <Cuenca />}
             {pestana === 'Guía' && <Guia />}
             {pestana === 'Reportar' && <>
