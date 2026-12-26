@@ -129,3 +129,4 @@ details li { border: 0; padding: 3px 0; }
 .contador { position: absolute; z-index: 1; top: 64px; left: 50%; transform: translateX(-50%); background: #1746c9; color: #fff; font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; padding: 2px 18px; border-radius: 12px; white-space: nowrap; pointer-events: none; box-shadow: 0 3px 12px rgba(0,0,0,.4); }
 .boton-base { position: absolute; z-index: 1; right: 8px; bottom: 34px; background: #fff; color: #14233a; font-weight: 700; padding: 8px 12px; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
 @media (max-width: 899px) { .boton-base { bottom: 46px; } }
+.creditos { text-align: center; border-top: 1px solid #24405f; padding-top: 8px; }

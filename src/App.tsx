@@ -228,7 +228,8 @@ export default function App() {
                 <a href={`https://wa.me/?text=${encodeURIComponent('Altura del río y zonas bajas en Formosa y Clorinda: https://alertaformosa.github.io/')}`} target="_blank" rel="noreferrer"><Icono n="whatsapp" />WhatsApp</a>
               </div>
               <Instalar />
-              <p className="nota">Herramienta ciudadana, no oficial. No reemplaza a Defensa Civil ni a Prefectura. Contamos las visitas con Statcounter.</p>
+              <p className="nota">Herramienta ciudadana, no oficial. No reemplaza a Defensa Civil ni a Prefectura.</p>
+              <p className="nota creditos">Desarrollado por <b>Lic. Alejandro Cano</b></p>
             </>}
 
             {pestana === 'Más' && <div className="accesos">
