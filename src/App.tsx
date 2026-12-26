@@ -71,6 +71,8 @@ export default function App() {
   const [foco, setFoco] = useState<[number, number] | null>(null)
   const [busqueda, setBusqueda] = useState('')
   const enLinea = useEnLinea()
+  const [satelite, setSatelite] = useState(() => { try { return localStorage.getItem('base') === 'satelite' } catch { return false } })
+  useEffect(() => { try { localStorage.setItem('base', satelite ? 'satelite' : 'mapa') } catch { /* sin almacenamiento */ } }, [satelite])
 
   const rio = usePeriodico(`rio-${ciudad}`, () => cargarRio(ciudad), 15)
   const clima = usePeriodico(`clima-${ciudad}`, () => cargarClima(ciudad), 30)
@@ -180,10 +182,12 @@ export default function App() {
 
       <main className={`hoja-${hoja}`}>
         <div className="escena">
-          <MapView ciudad={ciudad} capas={ciudad === 'Formosa' ? capas : { ...capas, simulacion: false }} altura={h} opacidad={opacidad} foco={foco} reportes={reportes} centros={centros}
+          <MapView ciudad={ciudad} capas={ciudad === 'Formosa' ? capas : { ...capas, simulacion: false }} altura={h} opacidad={opacidad} foco={foco} reportes={reportes} centros={centros} satelite={satelite}
             onClick={(p) => { setPunto(p); if (pestana !== 'Reportar') setPestana('Lugar'); abrir() }} />
           {capas.simulacion && ciudad === 'Formosa' && <div className="cartel">SIMULACIÓN – ESCENARIO HIPOTÉTICO ({num(h)} m). NO REPRESENTA UNA INUNDACIÓN CONFIRMADA NI UNA ORDEN OFICIAL DE EVACUACIÓN</div>}
           {animando && ciudad === 'Formosa' && <div className="contador" aria-hidden="true"><Icono n="arrow-up" /> {num(h)} m</div>}
+          <button className="boton-base" onClick={() => setSatelite(!satelite)} aria-pressed={satelite}>
+            <Icono n={satelite ? 'map' : 'globe-americas'} /> {satelite ? 'Mapa' : 'Satélite'}</button>
           <Referencias ciudad={ciudad} capas={capas} reportes={reportes.length > 0} centros={centros.some((c) => c.lat != null)} />
         </div>
 

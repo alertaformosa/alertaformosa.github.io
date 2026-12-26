@@ -21,6 +21,7 @@ type Props = {
   onClick: (p: [number, number]) => void
   reportes: Reporte[]
   centros: Centro[]
+  satelite: boolean
 }
 
 /** Capas del mapa que controla cada interruptor. */
@@ -50,7 +51,8 @@ function ficha(p: Record<string, string>, [lon, lat]: number[]) {
   return div
 }
 
-export default function MapView({ ciudad, capas, altura, opacidad, foco, onClick, reportes, centros }: Props) {
+export default function MapView({ ciudad, capas, altura, opacidad, foco, onClick, reportes, centros, satelite }: Props) {
+  const callesBase = useRef<string[]>([])
   const div = useRef<HTMLDivElement>(null)
   const mapa = useRef<maplibregl.Map | null>(null)
   const marca = useRef<maplibregl.Marker | null>(null)
@@ -86,6 +88,12 @@ export default function MapView({ ciudad, capas, altura, opacidad, foco, onClick
       for (const l of base) if (/^(poi|label_other)/.test(l.id)) m.setLayoutProperty(l.id, 'visibility', 'none')
       // Los colores van debajo de las calles para que se puedan leer
       const calles = base.find((l) => /^(tunnel|road|bridge)/.test(l.id))?.id
+
+      callesBase.current = base.filter((l) => l.type !== 'symbol' && /^(tunnel|road|bridge)/.test(l.id)).map((l) => l.id)
+      m.addSource('satelite', { type: 'raster', tileSize: 256, maxzoom: 18,
+        tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+        attribution: 'Imágenes © Esri, Maxar, Earthstar Geographics' })
+      m.addLayer({ id: 'satelite', type: 'raster', source: 'satelite', layout: { visibility: 'none' } }, calles)
 
       const porFranja = (colores: string[]) =>
         ['match', ['get', 'clase'], ...FRANJAS.flatMap((f, i) => [f.clase, colores[i]]), '#888'] as unknown as ExpressionSpecification
@@ -159,6 +167,17 @@ export default function MapView({ ciudad, capas, altura, opacidad, foco, onClick
     m.setPaintProperty('simulacion-borde', 'line-opacity', porClase(1, () => 0.6))
     m.setPaintProperty('original', 'raster-opacity', opacidad)
   }, [listo, capas, altura, opacidad])
+
+  // Mapa gráfico o satelital: en satelital se ocultan las líneas de calles (quedan los nombres) y se aclaran las cotas
+  useEffect(() => {
+    const m = mapa.current
+    if (!m || !listo) return
+    m.setLayoutProperty('satelite', 'visibility', satelite ? 'visible' : 'none')
+    for (const id of callesBase.current) m.setLayoutProperty(id, 'visibility', satelite ? 'none' : 'visible')
+    m.setPaintProperty('franjas', 'fill-opacity', satelite ? 0.42 : 0.72)
+    m.setPaintProperty('franjas-borde', 'line-width', satelite ? 1.8 : 1)
+    m.setPaintProperty('agua', 'fill-opacity', satelite ? 0.35 : 0.65)
+  }, [listo, satelite])
 
   // Reportes verificados y centros de evacuados (marcadores con ficha; los textos no se interpretan como HTML)
   useEffect(() => {
