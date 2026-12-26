@@ -21,7 +21,7 @@ export default function Referencias({ ciudad, capas, reportes, centros }: { ciud
       {formosa && capas.simulacion && <>
         <h4>Simulación (hipotética)</h4>
         <div className="ref"><i style={{ background: '#1746c9', opacity: 0.85 }} /><span>Toda la franja bajo la altura elegida</span></div>
-        <div className="ref"><i style={{ background: '#8f97c9' }} /><span>Solo una parte de la franja</span></div>
+        <div className="ref"><i style={{ background: '#8f97c9' }} /><span>Solo una parte (más oscuro cuanto más sube)</span></div>
       </>}
 
       <h4>En el mapa</h4>

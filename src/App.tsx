@@ -106,17 +106,17 @@ export default function App() {
     .filter((r) => r.bajo + r.parcial > 0)
     .sort((a, z) => z.bajo - a.bajo || z.parcial - a.parcial), [barrios, h])
 
-  // Animación de cotas: recorre desde la altura actual hasta el récord. No representa propagación del agua.
+  // Animación de cotas (~1 m por segundo). No representa la velocidad ni la propagación real del agua.
   useEffect(() => {
     if (!animando) return
-    const id = setInterval(() => setAltura((a) => {
-      const sig = +((a ?? ultimo?.v ?? 9) + 0.05).toFixed(2)
-      if (sig >= 12.2) setAnimando(false)
-      return Math.min(sig, 12.2)
-    }), 180)
+    const id = setInterval(() => setAltura((a) => Math.min(+((a ?? 9) + 0.05).toFixed(2), 12.2)), 50)
     return () => clearInterval(id)
   }, [animando])
-  const animar = () => { if (!animando) setAltura(9); setAnimando(!animando) }
+  useEffect(() => { if (animando && h >= 12.2) setAnimando(false) }, [animando, h])
+  const animar = () => {
+    if (!animando) { setAltura(9); setCapas((c) => ({ ...c, simulacion: true })) }
+    setAnimando(!animando)
+  }
 
   const ubicar = (despues: (p: [number, number]) => void) => {
     setAviso('Buscando tu ubicación…')
@@ -183,6 +183,7 @@ export default function App() {
           <MapView ciudad={ciudad} capas={ciudad === 'Formosa' ? capas : { ...capas, simulacion: false }} altura={h} opacidad={opacidad} foco={foco} reportes={reportes} centros={centros}
             onClick={(p) => { setPunto(p); if (pestana !== 'Reportar') setPestana('Lugar'); abrir() }} />
           {capas.simulacion && ciudad === 'Formosa' && <div className="cartel">SIMULACIÓN – ESCENARIO HIPOTÉTICO ({num(h)} m). NO REPRESENTA UNA INUNDACIÓN CONFIRMADA NI UNA ORDEN OFICIAL DE EVACUACIÓN</div>}
+          {animando && ciudad === 'Formosa' && <div className="contador" aria-hidden="true"><Icono n="arrow-up" /> {num(h)} m</div>}
           <Referencias ciudad={ciudad} capas={capas} reportes={reportes.length > 0} centros={centros.some((c) => c.lat != null)} />
         </div>
 
@@ -200,7 +201,7 @@ export default function App() {
             {pestana === 'Inicio' && <>
               {avisos.map((a) => <article key={a.id} className={`alerta ${a.nivel}`}>
                 <b><Icono n="exclamation-triangle-fill" /> {a.titulo}</b><p>{a.texto}</p>
-                <small>{a.nivel.toUpperCase()} · {a.fuente} · <Fecha t={a.creado} /></small></article>)}
+                <small>{a.nivel.toUpperCase()} · {a.fuente}{/^\d{2}\/\d{2}\/\d{4}$/.test(a.fuente) ? null : <> · <Fecha t={a.creado} /></>}</small></article>)}
               <div className={`resumen ${nivel}`}>
                 <p>{{ evac: `El río está por encima del nivel de evacuación (${num(COTA_EVAC[ciudad])} m).`, alerta: 'El río está en nivel de alerta.', normal: 'El río está por debajo del nivel de alerta.', sin: 'Sin dato de altura del río.' }[nivel]}</p>
                 {maxProno && ultimo && maxProno > ultimo.v && <p>El pronóstico oficial llega hasta <b>{num(maxProno)} m</b> en los próximos días.</p>}

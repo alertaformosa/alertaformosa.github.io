@@ -147,10 +147,16 @@ export default function MapView({ ciudad, capas, altura, opacidad, foco, onClick
     if (!m || !listo) return
     for (const [grupo, ids] of Object.entries(GRUPOS))
       for (const id of ids) m.setLayoutProperty(id, 'visibility', capas[grupo as keyof Capas] ? 'visible' : 'none')
-    const porClase = (bajo: number, parcial: number) => ['match', ['get', 'clase'],
-      ...FRANJAS.flatMap((f) => [f.clase, { bajo, parcial, sobre: 0 }[exposicion(f.clase, altura)]]), 0] as unknown as ExpressionSpecification
-    m.setPaintProperty('simulacion', 'fill-opacity', porClase(0.65, 0.28))
-    m.setPaintProperty('simulacion-borde', 'line-opacity', porClase(1, 0.6))
+    const porClase = (bajo: number, parcial: (f: (typeof FRANJAS)[number]) => number) => ['match', ['get', 'clase'],
+      ...FRANJAS.flatMap((f) => [f.clase, { bajo, parcial: parcial(f), sobre: 0 }[exposicion(f.clase, altura)]]), 0] as unknown as ExpressionSpecification
+    // La franja en curso se oscurece a medida que la altura avanza dentro de su rango
+    const avance = (f: (typeof FRANJAS)[number]) => {
+      const min = Math.max(f.min, 8.7), max = Math.min(f.max, 13)
+      return 0.15 + 0.4 * Math.min(1, Math.max(0, (altura - min) / (max - min)))
+    }
+    m.setPaintProperty('simulacion', 'fill-opacity', porClase(0.65, avance))
+    m.setPaintProperty('simulacion', 'fill-opacity-transition', { duration: 0 })
+    m.setPaintProperty('simulacion-borde', 'line-opacity', porClase(1, () => 0.6))
     m.setPaintProperty('original', 'raster-opacity', opacidad)
   }, [listo, capas, altura, opacidad])
 
