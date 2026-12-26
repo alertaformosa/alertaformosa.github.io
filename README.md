@@ -31,6 +31,7 @@ No requiere claves ni variables de entorno.
 - El agua del 24/12 es la del mapa de GEOFOR (Sentinel-1) y está recortada donde había rótulos y recuadros.
 - Servicios de OpenStreetMap sin verificar. Centros de evacuados de Clorinda según prensa, sin verificar.
 - Las tareas programadas de GitHub pueden demorarse; la app muestra la fecha de cada dato.
+- GitHub Actions no logra conectarse con Prefectura. Sin actualización manual, el río se toma del INA (un dato por día).
 
 ## Pendiente
 Reportes ciudadanos, panel de administración, alertas push/correo (requieren Supabase);
