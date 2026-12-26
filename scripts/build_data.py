@@ -129,9 +129,6 @@ def dump(name, features):
 
 dump("zonas.geojson", [feature("MultiPolygon", polygons((classes == c).astype(np.uint8), 8), clase=c)
                        for c in CLASSES])
-dump("agua.geojson", [feature("MultiPolygon",
-                              polygons(cv2.morphologyEx(water, cv2.MORPH_CLOSE, ker(3)), 25))])
-
 # Imagen original recortada, para superponerla georreferenciada
 x0, y0, x1, y1 = FRAME
 Image.fromarray(img[y0:y1, x0:x1]).save(OUT / "geofor.jpg", quality=90)

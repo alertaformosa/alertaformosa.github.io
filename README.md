@@ -36,7 +36,7 @@ La web no usa claves ni variables de entorno.
 - El simulador compara cotas. No modela defensas, conectividad, drenaje, profundidad, velocidad ni tiempos.
 - Los porcentajes por barrio son un radio de 300 m alrededor del punto de OpenStreetMap.
 - Sin cotas para Clorinda.
-- El agua del 24/12 es la del mapa de GEOFOR (Sentinel-1) y está recortada donde había rótulos y recuadros.
+- El agua viene de Copernicus GFM (Sentinel-1): se actualiza con cada pasada y no detecta bien el agua entre casas.
 - Servicios de OpenStreetMap sin verificar. Centros de evacuados de Clorinda según prensa, sin verificar.
 - Si la función de Supabase falla, el río se toma del INA (un dato por día) o de la última copia.
 

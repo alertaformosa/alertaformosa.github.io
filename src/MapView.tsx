@@ -5,10 +5,11 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { CENTRO, fmtFecha, type Ciudad } from './data'
 import { CATEGORIAS, ESTADOS_CENTRO, type Centro, type Reporte } from './backend'
+import { GFM_CREDITO, teselas } from './gfm'
 import { BORDE_FRANJA, SERVICIOS } from './estilos'
 import { exposicion, FRANJAS } from './sim'
 
-export type Capas = { franjas: boolean; simulacion: boolean; agua: boolean; original: boolean; servicios: boolean; barrios: boolean; terraplenes: boolean }
+export type Capas = { franjas: boolean; simulacion: boolean; agua: boolean; inundacion: boolean; original: boolean; servicios: boolean; barrios: boolean; terraplenes: boolean }
 
 maplibregl.setWorkerUrl(workerUrl)
 
@@ -22,6 +23,7 @@ type Props = {
   reportes: Reporte[]
   centros: Centro[]
   satelite: boolean
+  fechaAgua: string | undefined
 }
 
 /** Capas del mapa que controla cada interruptor. */
@@ -29,6 +31,7 @@ const GRUPOS: Record<keyof Capas, string[]> = {
   franjas: ['franjas', 'franjas-borde'],
   simulacion: ['simulacion', 'simulacion-borde'],
   agua: ['agua'],
+  inundacion: ['inundacion'],
   original: ['original'],
   servicios: ['servicios', 'servicios-letra'],
   barrios: ['barrios'],
@@ -51,7 +54,7 @@ function ficha(p: Record<string, string>, [lon, lat]: number[]) {
   return div
 }
 
-export default function MapView({ ciudad, capas, altura, opacidad, foco, onClick, reportes, centros, satelite }: Props) {
+export default function MapView({ ciudad, capas, altura, opacidad, foco, onClick, reportes, centros, satelite, fechaAgua }: Props) {
   const callesBase = useRef<string[]>([])
   const div = useRef<HTMLDivElement>(null)
   const mapa = useRef<maplibregl.Map | null>(null)
@@ -81,7 +84,7 @@ export default function MapView({ ciudad, capas, altura, opacidad, foco, onClick
     m.on('load', async () => {
       const corners = await fetch('./data/geofor.json').then((r) => r.json())
       m.addSource('original', { type: 'image', url: './data/geofor.jpg', coordinates: corners.coordinates })
-      for (const n of ['zonas', 'agua', 'servicios', 'barrios', 'terraplenes'])
+      for (const n of ['zonas', 'servicios', 'barrios', 'terraplenes'])
         m.addSource(n, { type: 'geojson', data: `./data/${n}.geojson` })
 
       const base = m.getStyle().layers
@@ -99,7 +102,6 @@ export default function MapView({ ciudad, capas, altura, opacidad, foco, onClick
         ['match', ['get', 'clase'], ...FRANJAS.flatMap((f, i) => [f.clase, colores[i]]), '#888'] as unknown as ExpressionSpecification
       m.addLayer({ id: 'franjas', type: 'fill', source: 'zonas', paint: { 'fill-color': porFranja(FRANJAS.map((f) => f.color)), 'fill-opacity': 0.72 } }, calles)
       m.addLayer({ id: 'franjas-borde', type: 'line', source: 'zonas', paint: { 'line-color': porFranja(BORDE_FRANJA), 'line-width': 1 } }, calles)
-      m.addLayer({ id: 'agua', type: 'fill', source: 'agua', paint: { 'fill-color': '#3f7fc4', 'fill-opacity': 0.65 } }, calles)
       m.addLayer({ id: 'simulacion', type: 'fill', source: 'zonas', paint: { 'fill-color': '#1746c9', 'fill-opacity': 0 } }, calles)
       m.addLayer({ id: 'simulacion-borde', type: 'line', source: 'zonas', paint: { 'line-color': '#0a1f66', 'line-width': 1.6, 'line-dasharray': [2, 1], 'line-opacity': 0 } })
       m.addLayer({ id: 'original', type: 'raster', source: 'original', paint: { 'raster-opacity': 0.8 } })
@@ -150,11 +152,25 @@ export default function MapView({ ciudad, capas, altura, opacidad, foco, onClick
     m.flyTo({ center: foco, zoom: 15 })
   }, [foco])
 
+  // Capas de Sentinel-1: se crean al conocer la fecha de la última pasada y se renuevan si cambia
+  useEffect(() => {
+    const m = mapa.current
+    if (!m || !listo || !fechaAgua) return
+    for (const [id, capa] of [['agua', 'observed_water_extent'], ['inundacion', 'observed_flood_extent']] as const) {
+      const fuente = m.getSource(id) as maplibregl.RasterTileSource | undefined
+      if (fuente) fuente.setTiles([teselas(capa, fechaAgua)])
+      else {
+        m.addSource(id, { type: 'raster', tileSize: 512, maxzoom: 16, tiles: [teselas(capa, fechaAgua)], attribution: GFM_CREDITO })
+        m.addLayer({ id, type: 'raster', source: id, paint: { 'raster-opacity': 0.75 } }, 'simulacion')
+      }
+    }
+  }, [listo, fechaAgua])
+
   useEffect(() => {
     const m = mapa.current
     if (!m || !listo) return
     for (const [grupo, ids] of Object.entries(GRUPOS))
-      for (const id of ids) m.setLayoutProperty(id, 'visibility', capas[grupo as keyof Capas] ? 'visible' : 'none')
+      for (const id of ids) if (m.getLayer(id)) m.setLayoutProperty(id, 'visibility', capas[grupo as keyof Capas] ? 'visible' : 'none')
     const porClase = (bajo: number, parcial: (f: (typeof FRANJAS)[number]) => number) => ['match', ['get', 'clase'],
       ...FRANJAS.flatMap((f) => [f.clase, { bajo, parcial: parcial(f), sobre: 0 }[exposicion(f.clase, altura)]]), 0] as unknown as ExpressionSpecification
     // La franja en curso se oscurece a medida que la altura avanza dentro de su rango
@@ -166,7 +182,7 @@ export default function MapView({ ciudad, capas, altura, opacidad, foco, onClick
     m.setPaintProperty('simulacion', 'fill-opacity-transition', { duration: 0 })
     m.setPaintProperty('simulacion-borde', 'line-opacity', porClase(1, () => 0.6))
     m.setPaintProperty('original', 'raster-opacity', opacidad)
-  }, [listo, capas, altura, opacidad])
+  }, [listo, capas, altura, opacidad, fechaAgua])
 
   // Mapa gráfico o satelital: en satelital se ocultan las líneas de calles (quedan los nombres) y se aclaran las cotas
   useEffect(() => {
@@ -176,8 +192,8 @@ export default function MapView({ ciudad, capas, altura, opacidad, foco, onClick
     for (const id of callesBase.current) m.setLayoutProperty(id, 'visibility', satelite ? 'none' : 'visible')
     m.setPaintProperty('franjas', 'fill-opacity', satelite ? 0.42 : 0.72)
     m.setPaintProperty('franjas-borde', 'line-width', satelite ? 1.8 : 1)
-    m.setPaintProperty('agua', 'fill-opacity', satelite ? 0.35 : 0.65)
-  }, [listo, satelite])
+    if (m.getLayer('agua')) m.setPaintProperty('agua', 'raster-opacity', satelite ? 0.55 : 0.75)
+  }, [listo, satelite, fechaAgua])
 
   // Reportes verificados y centros de evacuados (marcadores con ficha; los textos no se interpretan como HTML)
   useEffect(() => {

@@ -3,6 +3,7 @@ import MapView, { type Capas } from './MapView'
 import Grafico from './Grafico'
 import Referencias from './Referencias'
 import { SERVICIOS } from './estilos'
+import { ultimaPasada } from './gfm'
 import { CATEGORIAS, cargarComunidad, ESTADOS_CENTRO } from './backend'
 import { Cuenca, Fecha, Guia, Icono, Instalar, Reportar } from './paneles'
 import { cargarClima, cargarRio, CENTRO, fmtDia, fmtFecha, json, num, usePeriodico, type Ciudad } from './data'
@@ -41,7 +42,8 @@ const HOJAS: Hoja[] = ['min', 'medio', 'alto']
 const NOMBRES_CAPAS: Record<keyof Capas, string> = {
   franjas: 'Cotas del terreno (GEOFOR)',
   simulacion: 'Simulación de altura (hipotética)',
-  agua: 'Agua detectada el 24/12 (foto fija, no se actualiza)',
+  agua: 'Agua vista por satélite (última pasada de Sentinel-1)',
+  inundacion: 'Inundación: agua fuera de lo habitual (Sentinel-1)',
   original: 'Mapa original de GEOFOR superpuesto',
   servicios: 'Salud, seguridad y bomberos (OSM)',
   barrios: 'Nombres de barrios (OSM)',
@@ -69,7 +71,7 @@ export default function App() {
   const [pestana, setPestana] = useState<Pestana>(alturaInicial ? 'Simulador' : 'Inicio')
   const [hoja, setHoja] = useState<Hoja>(innerWidth < 900 && !alturaInicial && !volviAInicio ? 'min' : 'medio')
   const arrastre = useRef<number | null>(null)
-  const [capas, setCapas] = useState<Capas>({ franjas: true, simulacion: alturaInicial != null, agua: true, original: false, servicios: true, barrios: true, terraplenes: false })
+  const [capas, setCapas] = useState<Capas>({ franjas: true, simulacion: alturaInicial != null, agua: true, inundacion: false, original: false, servicios: true, barrios: true, terraplenes: false })
   const [opacidad, setOpacidad] = useState(0.8)
   const [altura, setAltura] = useState<number | null>(alturaInicial)
   const [animando, setAnimando] = useState(false)
@@ -91,6 +93,7 @@ export default function App() {
   const reportes = comunidad.data?.reportes ?? []
   const centros = (comunidad.data?.centros ?? []).filter((c) => c.ciudad === ciudad)
   const avisos = (comunidad.data?.avisos ?? []).filter((a) => a.ciudad === ciudad || a.ciudad === 'Ambas')
+  const fechaAgua = usePeriodico(`gfm-${ciudad}`, () => ultimaPasada(ciudad), 30).data
   const ultimo = rio.data?.ultimo
   const obs = rio.data?.obs ?? []
   const delta = obs.length > 1 ? obs[obs.length - 1].v - obs[obs.length - 2].v : null
@@ -189,13 +192,13 @@ export default function App() {
 
       <main className={`hoja-${hoja}`}>
         <div className="escena">
-          <MapView ciudad={ciudad} capas={ciudad === 'Formosa' ? capas : { ...capas, simulacion: false }} altura={h} opacidad={opacidad} foco={foco} reportes={reportes} centros={centros} satelite={satelite}
+          <MapView ciudad={ciudad} capas={ciudad === 'Formosa' ? capas : { ...capas, simulacion: false }} altura={h} opacidad={opacidad} foco={foco} reportes={reportes} centros={centros} satelite={satelite} fechaAgua={fechaAgua}
             onClick={(p) => { setPunto(p); if (pestana !== 'Reportar') setPestana('Lugar'); abrir() }} />
           {capas.simulacion && ciudad === 'Formosa' && <div className="cartel">SIMULACIÓN – ESCENARIO HIPOTÉTICO ({num(h)} m). NO REPRESENTA UNA INUNDACIÓN CONFIRMADA NI UNA ORDEN OFICIAL DE EVACUACIÓN</div>}
           {animando && ciudad === 'Formosa' && <div className="contador" aria-hidden="true"><Icono n="arrow-up" /> {num(h)} m</div>}
           <button className="boton-base" onClick={() => setSatelite(!satelite)} aria-pressed={satelite}>
             <Icono n={satelite ? 'map' : 'globe-americas'} /> {satelite ? 'Mapa' : 'Satélite'}</button>
-          <Referencias ciudad={ciudad} capas={capas} reportes={reportes.length > 0} centros={centros.some((c) => c.lat != null)} />
+          <Referencias ciudad={ciudad} capas={capas} fechaAgua={fechaAgua} reportes={reportes.length > 0} centros={centros.some((c) => c.lat != null)} />
         </div>
 
         <aside>
