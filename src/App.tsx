@@ -27,6 +27,13 @@ const DETALLE: Record<(typeof SECCIONES)[number], string> = {
 }
 // Escenario compartido por enlace (?c=Clorinda, ?altura=10.73, ?p=lat,lon)
 const enlace = new URLSearchParams(location.search)
+const volviAInicio = (() => {
+  try { const v = sessionStorage.getItem('inicio') === '1'; sessionStorage.removeItem('inicio'); return v } catch { return false }
+})()
+const irAInicio = () => {
+  try { sessionStorage.setItem('inicio', '1') } catch { /* sin almacenamiento */ }
+  location.assign(location.pathname)
+}
 const alturaInicial = Number(enlace.get('altura')) >= 7 && Number(enlace.get('altura')) <= 12.5 ? Number(enlace.get('altura')) : null
 // Altura del panel en celular: solo pestañas, media pantalla o casi completa
 type Hoja = 'min' | 'medio' | 'alto'
@@ -60,7 +67,7 @@ const comoLlegar = (p: number[]) => `https://www.google.com/maps/dir/?api=1&dest
 export default function App() {
   const [ciudad, setCiudad] = useState<Ciudad>(enlace.get('c') === 'Clorinda' ? 'Clorinda' : 'Formosa')
   const [pestana, setPestana] = useState<Pestana>(alturaInicial ? 'Simulador' : 'Inicio')
-  const [hoja, setHoja] = useState<Hoja>(innerWidth < 900 && !alturaInicial ? 'min' : 'medio')
+  const [hoja, setHoja] = useState<Hoja>(innerWidth < 900 && !alturaInicial && !volviAInicio ? 'min' : 'medio')
   const arrastre = useRef<number | null>(null)
   const [capas, setCapas] = useState<Capas>({ franjas: true, simulacion: alturaInicial != null, agua: true, original: false, servicios: true, barrios: true, terraplenes: false })
   const [opacidad, setOpacidad] = useState(0.8)
@@ -137,7 +144,7 @@ export default function App() {
       ? `Simulación (hipotética): terreno bajo ${num(h)} m en Formosa`
       : `Río Paraguay en ${ciudad}: ${ultimo ? `${num(ultimo.v)} m (${fmtFecha(ultimo.t)})` : 'ver altura'}`
     try {
-      if (navigator.share) await navigator.share({ title: 'Formosa Alerta', text, url })
+      if (navigator.share) await navigator.share({ title: 'AlertaFormosa', text, url })
       else { await navigator.clipboard.writeText(`${text} ${url}`); setAviso('Enlace copiado.') }
     } catch { /* el usuario canceló */ }
   }
@@ -162,7 +169,7 @@ export default function App() {
   return (
     <div className="app">
       <header>
-        <h1>▲ Formosa Alerta</h1>
+        <h1>▲ AlertaFormosa</h1>
         <select value={ciudad} onChange={(e) => { setCiudad(e.target.value as Ciudad); setPunto(null) }} aria-label="Localidad">
           <option>Formosa</option><option>Clorinda</option>
         </select>
@@ -197,7 +204,7 @@ export default function App() {
             onPointerUp={(e) => { if (arrastre.current != null) moverHoja(e.clientY - arrastre.current); arrastre.current = null }}
             onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && moverHoja(0)} />
           <nav>
-            {PESTANAS.map((p) => <button key={p} className={p === pestana || (p === 'Más' && (SECCIONES as readonly string[]).includes(pestana)) ? 'activa' : ''} onClick={() => elegirPestana(p)}>
+            {PESTANAS.map((p) => <button key={p} className={p === pestana || (p === 'Más' && (SECCIONES as readonly string[]).includes(pestana)) ? 'activa' : ''} onClick={() => p === 'Inicio' ? irAInicio() : elegirPestana(p)}>
               <Icono n={ICONOS[p]} />{p}</button>)}
           </nav>
           <div className="panel">

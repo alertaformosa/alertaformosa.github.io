@@ -31,7 +31,7 @@ export default function Admin() {
   }
 
   return <div className="admin">
-    <header><h1><Icono n="shield-lock" /> Formosa Alerta · Administración</h1><a href="#">Volver al mapa</a>
+    <header><h1><Icono n="shield-lock" /> AlertaFormosa · Administración</h1><a href="#">Volver al mapa</a>
       {sesion && <button onClick={() => db.auth.signOut()}>Salir</button>}</header>
     {!sesion ? <form className="ingreso" onSubmit={ingresar}>
       <label>Correo<input name="email" type="email" autoComplete="username" required /></label>
