@@ -27,9 +27,9 @@ export default function Grafico({ obs, prono, lineas }: { obs: Punto[]; prono: P
           <g key={l.nombre}><line x1={L} x2={W} y1={y(l.v)} y2={y(l.v)} stroke={l.color} strokeDasharray="4 3" />
             <text x={L + 3} y={y(l.v) - 2} style={{ fill: l.color }}>{l.nombre} {num(l.v)}</text></g>
         ))}
-        <path d={banda} fill="#ffb020" opacity="0.22" />
-        <path d={path(obs)} fill="none" stroke="#4aa8ff" strokeWidth="2.2" />
-        <path d={path(prono)} fill="none" stroke="#ffb020" strokeWidth="2.2" strokeDasharray="5 3" />
+        <path d={banda} fill="#b86e00" opacity="0.22" />
+        <path d={path(obs)} fill="none" stroke="#1c6fb8" strokeWidth="2.2" />
+        <path d={path(prono)} fill="none" stroke="#b86e00" strokeWidth="2.2" strokeDasharray="5 3" />
         {[...obs.map((p) => ({ ...p, tipo: 'Observado' })), ...prono.map((p) => ({ ...p, tipo: 'Pronóstico INA' }))].map((p) => (
           <circle key={p.tipo + p.t} cx={x(p.t)} cy={y(p.v)} r="4" fill="transparent" onMouseEnter={() => setSel(p)} onClick={() => setSel(p)} />
         ))}
@@ -37,7 +37,7 @@ export default function Grafico({ obs, prono, lineas }: { obs: Punto[]; prono: P
         <text x={W} y={H - 4} textAnchor="end">{fmtDia(new Date(t1).toISOString())}</text>
       </svg>
       <figcaption>
-        <span style={{ color: '#4aa8ff' }}>● Observado</span> <span style={{ color: '#ffb020' }}>● Pronóstico INA y banda de error</span>
+        <span style={{ color: '#1c6fb8' }}>● Observado</span> <span style={{ color: '#b86e00' }}>● Pronóstico INA y banda de error</span>
         <br />{sel ? `${sel.tipo} ${fmtDia(sel.t)}: ${num(sel.v)} m` : 'Tocá la curva para ver un valor.'}
       </figcaption>
     </figure>

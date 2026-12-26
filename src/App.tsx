@@ -172,14 +172,14 @@ export default function App() {
   return (
     <div className="app">
       <header>
-        <h1>▲ AlertaFormosa</h1>
+        <div className="marca"><span aria-hidden="true"><Icono n="water" /></span><div><h1>AlertaFormosa</h1><small>Río, terreno y emergencias</small></div></div>
         <select value={ciudad} onChange={(e) => { setCiudad(e.target.value as Ciudad); setPunto(null) }} aria-label="Localidad">
           <option>Formosa</option><option>Clorinda</option>
         </select>
         <div className={`estado ${nivel}`} role="status">
           {ultimo ? <>
             <strong>{num(ultimo.v)} m</strong>
-            <span><span className="largo">{{ evac: 'SOBRE COTA DE EVACUACIÓN', alerta: 'ALERTA', normal: 'Bajo cota de alerta', sin: '' }[nivel]}</span><span className="corto">{{ evac: 'EVACUACIÓN', alerta: 'ALERTA', normal: 'Normal', sin: '' }[nivel]}</span> · {tendencia}</span>
+            <span className="situacion"><span className="largo">{{ evac: 'SOBRE COTA DE EVACUACIÓN', alerta: 'ALERTA', normal: 'Bajo cota de alerta', sin: '' }[nivel]}</span><span className="corto">{{ evac: 'EVACUACIÓN', alerta: 'ALERTA', normal: 'Normal', sin: '' }[nivel]}</span></span> <span>{tendencia}</span>
             <small>{ultimo.fuente} · {fmtFecha(ultimo.t)}{antiguedadH > 12 ? ` · DATO DE HACE ${Math.round(antiguedadH)} h` : ''}</small>
           </> : <span>{rio.error ? 'No se pudo obtener la altura del río' : 'Consultando altura del río…'}</span>}
         </div>
@@ -256,8 +256,8 @@ export default function App() {
                 <div><small>Variación diaria</small><b>{delta == null ? '—' : `${delta > 0 ? '+' : ''}${num(delta)} m`}</b></div>
               </div>
               <Grafico obs={obs} prono={prono} lineas={[
-                { v: COTA_EVAC[ciudad], nombre: 'Evacuación', color: '#ff6b6b' },
-                ...(ciudad === 'Formosa' ? [{ v: RECORD_1983_FORMOSA, nombre: 'Récord 1983', color: '#d68cff' }] : []),
+                { v: COTA_EVAC[ciudad], nombre: 'Evacuación', color: '#c8333a' },
+                ...(ciudad === 'Formosa' ? [{ v: RECORD_1983_FORMOSA, nombre: 'Récord 1983', color: '#8b3fc4' }] : []),
               ]} />
               <h3>Pronóstico oficial (INA)</h3>
               {prono.length ? <>
