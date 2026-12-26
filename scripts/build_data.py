@@ -157,6 +157,11 @@ banks = "".join(f'way["man_made"~"^(dyke|embankment)$"]{b};' for b in (F, C))
 els = overpass(f'[out:json][timeout:120];area["ISO3166-1"="AR"]["admin_level"="2"]->.ar;'
                f'({parts});out center tags;({banks});out geom tags;')
 
+# Barrios de Formosa publicados en Wikimapia (CC BY-SA) que no están en OpenStreetMap
+for b in json.loads((ROOT / "data" / "barrios_wikimapia.json").read_text("utf-8")):
+    kind = b["ref"].rsplit("/", 1)[1]
+    els.append({"type": "wikimapia", "id": kind, "lat": b["lat"], "lon": b["lon"],
+                "tags": {"place": "neighbourhood", "name": b["nombre"]}})
 services, barrios, dykes, seen = [], [], [], set()
 px_m = PX_LAT / 111000.0
 yy, xx = np.mgrid[0:H, 0:W]
@@ -173,7 +178,8 @@ for e in els:
     if (name, city) in seen:
         continue
     seen.add((name, city))
-    osm = f"https://www.openstreetmap.org/{e['type']}/{e['id']}"
+    osm = (f"https://wikimapia.org/{e['id']}" if e["type"] == "wikimapia"
+           else f"https://www.openstreetmap.org/{e['type']}/{e['id']}")
     if "place" in t:
         props = dict(nombre=name, ciudad=city, osm=osm)
         x, y = topx(lon, lat)

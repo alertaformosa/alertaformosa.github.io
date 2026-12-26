@@ -294,7 +294,7 @@ export default function App() {
                   {ranking.map(({ b, bajo, parcial }) => <tr key={b.properties.osm} className="fila" onClick={() => irA(b.geometry.coordinates as [number, number])}>
                     <td>{b.properties.nombre}</td><td>{bajo}%</td><td>{parcial}%</td></tr>)}
                 </tbody></table>
-                <p className="nota">Porcentajes en un radio de 300 m del punto de referencia del barrio en OpenStreetMap (no son límites oficiales).</p>
+                <p className="nota">Porcentajes en un radio de 300 m del punto de referencia del barrio en OpenStreetMap o Wikimapia (no son límites oficiales).</p>
               </>)}
 
             {pestana === 'Lugar' && <>

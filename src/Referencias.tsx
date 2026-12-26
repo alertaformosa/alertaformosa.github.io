@@ -32,7 +32,7 @@ export default function Referencias({ ciudad, capas, reportes, centros }: { ciud
       {reportes && <div className="ref"><em style={{ background: '#e8590c' }}>!</em><span>Reporte ciudadano verificado</span></div>}
       {centros && <div className="ref"><em style={{ background: '#0f8a5f' }}>⌂</em><span>Centro de evacuados</span></div>}
 
-      <p><small>Cotas: GEOFOR (24/12/2026), sobre MDE e IGN, en metros del hidrómetro de Puerto Formosa. Servicios: OpenStreetMap, sin verificar.</small></p>
+      <p><small>Cotas: GEOFOR (24/12/2026), sobre MDE e IGN, en metros del hidrómetro de Puerto Formosa. Servicios: OpenStreetMap, sin verificar. Barrios: OpenStreetMap y Wikimapia (CC BY-SA).</small></p>
     </section>
   )
 }

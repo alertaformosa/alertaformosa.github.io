@@ -67,7 +67,7 @@ export default function MapView({ ciudad, capas, altura, opacidad, foco, onClick
       style: 'https://tiles.openfreemap.org/styles/liberty',
       center: CENTRO.Formosa,
       zoom: movil ? 11.4 : 12,
-      attributionControl: { compact: true, customAttribution: 'Cotas: GEOFOR · Datos © OpenStreetMap' },
+      attributionControl: { compact: true, customAttribution: 'Cotas: GEOFOR · Datos © OpenStreetMap · Barrios: Wikimapia CC BY-SA' },
     })
     mapa.current = m
     // En celular se usa el gesto de pellizco: menos botones tapando el mapa
