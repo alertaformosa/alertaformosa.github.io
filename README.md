@@ -37,3 +37,14 @@ No requiere claves ni variables de entorno.
 Reportes ciudadanos, panel de administración, alertas push/correo (requieren Supabase);
 ingreso y propagación de agua y comparación hidráulica (requieren MDE, traza y cota de defensas,
 cauces y un modelo 2D como HEC-RAS o LISFLOOD-FP, con validación profesional); calles cortadas.
+
+## Actualización de Prefectura
+GitHub no llega al sitio de Prefectura, así que la tarea de Windows `FormosaAlerta-Prefectura` (cada 30 min)
+sube `public/data/prefectura.json` desde una PC. Usa una copia propia en
+`%LOCALAPPDATA%\alertaformosa-actualizador` (ahí está `actualizar.log`). Solo funciona con la PC encendida,
+la sesión iniciada e internet.
+
+- Pausar: `Disable-ScheduledTask FormosaAlerta-Prefectura`
+- Eliminar: `Unregister-ScheduledTask FormosaAlerta-Prefectura`
+
+Como la tarea hace commits, ejecutá `git pull --rebase` antes de editar el proyecto.
