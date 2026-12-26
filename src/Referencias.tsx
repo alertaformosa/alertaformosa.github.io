@@ -1,0 +1,35 @@
+import { useState } from 'react'
+import type { Ciudad } from './data'
+import { SERVICIOS } from './estilos'
+import type { Capas } from './MapView'
+import { FRANJAS } from './sim'
+
+export default function Referencias({ ciudad, capas }: { ciudad: Ciudad; capas: Capas }) {
+  const [abierto, setAbierto] = useState(innerWidth >= 900)
+  const formosa = ciudad === 'Formosa'
+  if (!abierto) return <button className="ref-boton" onClick={() => setAbierto(true)}>☰ Referencias</button>
+  return (
+    <section className="referencias" aria-label="Referencias del mapa">
+      <header><b>Referencias</b><button onClick={() => setAbierto(false)} aria-label="Cerrar referencias">✕</button></header>
+
+      {formosa && capas.franjas && <>
+        <h4>Cota del terreno</h4>
+        {[...FRANJAS].reverse().map((f) => <div key={f.clase} className="ref"><i style={{ background: f.color }} /><span><b>{f.rango}</b><small>{f.texto}</small></span></div>)}
+      </>}
+      {!formosa && <p><small>Clorinda todavía no tiene relevamiento de cotas en este mapa.</small></p>}
+
+      {formosa && capas.simulacion && <>
+        <h4>Simulación (hipotética)</h4>
+        <div className="ref"><i style={{ background: '#1746c9', opacity: 0.85 }} /><span>Toda la franja bajo la altura elegida</span></div>
+        <div className="ref"><i style={{ background: '#8f97c9' }} /><span>Solo una parte de la franja</span></div>
+      </>}
+
+      <h4>En el mapa</h4>
+      {formosa && capas.agua && <div className="ref"><i style={{ background: '#3f7fc4' }} /><span>Agua el 24/12 (Sentinel-1), con recortes</span></div>}
+      {capas.servicios && Object.values(SERVICIOS).map((s) => <div key={s.letra} className="ref"><em style={{ background: s.color }}>{s.letra}</em><span>{s.nombre}</span></div>)}
+      {capas.terraplenes && <div className="ref"><i style={{ background: '#5b3a1a', height: 4 }} /><span>Terraplén en OpenStreetMap (incompleto)</span></div>}
+
+      <p><small>Cotas: GEOFOR (24/12/2026), sobre MDE e IGN, en metros del hidrómetro de Puerto Formosa. Servicios: OpenStreetMap, sin verificar.</small></p>
+    </section>
+  )
+}

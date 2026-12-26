@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import MapView, { type Capas } from './MapView'
 import Grafico from './Grafico'
+import Referencias from './Referencias'
+import { SERVICIOS } from './estilos'
 import { cargarClima, cargarRio, CENTRO, fmtDia, fmtFecha, json, num, usePeriodico, type Ciudad } from './data'
 import { areaKm2, COTA_ALERTA, COTA_EVAC, dentro, distanciaKm, FRANJAS, RECORD_1983_FORMOSA, resumen } from './sim'
 
@@ -12,7 +14,10 @@ type Servicios = FC<GeoJSON.Point, { nombre: string; ciudad: Ciudad; tipo: strin
 const PESTANAS = ['Río', 'Simulador', 'Lugar', 'Emergencias', 'Clima', 'Capas'] as const
 type Pestana = (typeof PESTANAS)[number]
 
-const TIPOS: Record<string, string> = { hospital: 'Hospital / centro de salud', clinic: 'Clínica', police: 'Seguridad', fire_station: 'Bomberos' }
+const ICONO_PESTANA: Record<Pestana, string> = { Río: '🌊', Simulador: '🎚️', Lugar: '📍', Emergencias: '🚑', Clima: '⛅', Capas: '🗂️' }
+// Altura del panel en celular: solo pestañas, media pantalla o casi completa
+type Hoja = 'min' | 'medio' | 'alto'
+const HOJAS: Hoja[] = ['min', 'medio', 'alto']
 const NOMBRES_CAPAS: Record<keyof Capas, string> = {
   franjas: 'Cotas del terreno (GEOFOR)',
   simulacion: 'Simulación de altura (hipotética)',
@@ -42,7 +47,8 @@ const comoLlegar = (p: number[]) => `https://www.google.com/maps/dir/?api=1&dest
 export default function App() {
   const [ciudad, setCiudad] = useState<Ciudad>('Formosa')
   const [pestana, setPestana] = useState<Pestana>('Río')
-  const [abierto, setAbierto] = useState(true)
+  const [hoja, setHoja] = useState<Hoja>('min')
+  const arrastre = useRef<number | null>(null)
   const [capas, setCapas] = useState<Capas>({ franjas: true, simulacion: false, agua: true, original: false, servicios: true, barrios: true, terraplenes: false })
   const [opacidad, setOpacidad] = useState(0.8)
   const [altura, setAltura] = useState<number | null>(null)
@@ -81,9 +87,14 @@ export default function App() {
     .filter((r) => r.bajo + r.parcial > 0)
     .sort((a, z) => z.bajo - a.bajo || z.parcial - a.parcial), [barrios, h])
 
-  const irA = (p: [number, number]) => { setPunto(p); setFoco(p); setPestana('Lugar'); setAbierto(true) }
+  const irA = (p: [number, number]) => { setPunto(p); setFoco(p); setPestana('Lugar'); setHoja('medio') }
+  const abrir = () => setHoja((x) => (x === 'min' ? 'medio' : x))
+  const moverHoja = (dy: number) => setHoja((x) => {
+    if (Math.abs(dy) < 25) return x === 'medio' ? 'alto' : 'medio'
+    return HOJAS[Math.min(2, Math.max(0, HOJAS.indexOf(x) + (dy < 0 ? 1 : -1)))]
+  })
   const elegirPestana = (p: Pestana) => {
-    setPestana(p); setAbierto(true)
+    setPestana(p); abrir()
     if (p === 'Simulador' && ciudad === 'Formosa') setCapas((c) => ({ ...c, simulacion: true }))
   }
 
@@ -103,7 +114,7 @@ export default function App() {
         <div className={`estado ${nivel}`} role="status">
           {ultimo ? <>
             <strong>{num(ultimo.v)} m</strong>
-            <span>{{ evac: 'SOBRE COTA DE EVACUACIÓN', alerta: 'ALERTA', normal: 'Bajo cota de alerta', sin: '' }[nivel]} · {tendencia}</span>
+            <span><span className="largo">{{ evac: 'SOBRE COTA DE EVACUACIÓN', alerta: 'ALERTA', normal: 'Bajo cota de alerta', sin: '' }[nivel]}</span><span className="corto">{{ evac: 'EVACUACIÓN', alerta: 'ALERTA', normal: 'Normal', sin: '' }[nivel]}</span> · {tendencia}</span>
             <small>{ultimo.fuente} · {fmtFecha(ultimo.t)}{antiguedadH > 12 ? ` · DATO DE HACE ${Math.round(antiguedadH)} h` : ''}</small>
           </> : <span>{rio.error ? 'No se pudo obtener la altura del río' : 'Consultando altura del río…'}</span>}
         </div>
@@ -114,15 +125,22 @@ export default function App() {
         Se muestran datos guardados{rio.consultado ? ` consultados el ${fmtFecha(rio.consultado)}` : ''}: pueden no ser actuales.
       </div>}
 
-      <main>
-        <MapView ciudad={ciudad} capas={ciudad === 'Formosa' ? capas : { ...capas, simulacion: false }} altura={h} opacidad={opacidad} foco={foco}
-          onClick={(p) => { setPunto(p); setPestana('Lugar'); setAbierto(true) }} />
-        {capas.simulacion && ciudad === 'Formosa' && <div className="cartel">SIMULACIÓN – ESCENARIO HIPOTÉTICO ({num(h)} m). NO REPRESENTA UNA INUNDACIÓN CONFIRMADA NI UNA ORDEN OFICIAL DE EVACUACIÓN</div>}
+      <main className={`hoja-${hoja}`}>
+        <div className="escena">
+          <MapView ciudad={ciudad} capas={ciudad === 'Formosa' ? capas : { ...capas, simulacion: false }} altura={h} opacidad={opacidad} foco={foco}
+            onClick={(p) => { setPunto(p); setPestana('Lugar'); abrir() }} />
+          {capas.simulacion && ciudad === 'Formosa' && <div className="cartel">SIMULACIÓN – ESCENARIO HIPOTÉTICO ({num(h)} m). NO REPRESENTA UNA INUNDACIÓN CONFIRMADA NI UNA ORDEN OFICIAL DE EVACUACIÓN</div>}
+          <Referencias ciudad={ciudad} capas={capas} />
+        </div>
 
-        <aside className={abierto ? '' : 'cerrado'}>
+        <aside>
+          <button className="asa" aria-label="Agrandar o achicar el panel"
+            onPointerDown={(e) => { arrastre.current = e.clientY; e.currentTarget.setPointerCapture(e.pointerId) }}
+            onPointerUp={(e) => { if (arrastre.current != null) moverHoja(e.clientY - arrastre.current); arrastre.current = null }}
+            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && moverHoja(0)} />
           <nav>
-            {PESTANAS.map((p) => <button key={p} className={p === pestana ? 'activa' : ''} onClick={() => elegirPestana(p)}>{p}</button>)}
-            <button className="plegar" onClick={() => setAbierto(!abierto)} aria-label="Plegar panel">{abierto ? '▾' : '▴'}</button>
+            {PESTANAS.map((p) => <button key={p} className={p === pestana ? 'activa' : ''} onClick={() => elegirPestana(p)}>
+              <span aria-hidden="true">{ICONO_PESTANA[p]}</span>{p}</button>)}
           </nav>
           <div className="panel">
 
@@ -195,7 +213,7 @@ export default function App() {
                   <p className="nota fuerte">En esta franja hay terreno más bajo que la altura actual del río ({num(ultimo.v)} m). Depende de la defensa y del bombeo: seguí las indicaciones de Defensa Civil (103).</p>}
                 <h3>Servicios más cercanos</h3>
                 <ul>{cercanos(servicios?.features ?? [], 5).map(({ f, km }) => <li key={f.properties.osm}>
-                  <b>{f.properties.nombre}</b><br /><small>{TIPOS[f.properties.tipo]} · {num(km, 1)} km en línea recta</small><br />
+                  <b>{f.properties.nombre}</b><br /><small>{SERVICIOS[f.properties.tipo]?.nombre} · {num(km, 1)} km en línea recta</small><br />
                   <a href={comoLlegar(f.geometry.coordinates)} target="_blank" rel="noreferrer">Cómo llegar</a>
                   {f.properties.telefono && <> · <a href={`tel:${f.properties.telefono.split(';')[0]}`}>{f.properties.telefono.split(';')[0]}</a></>}
                 </li>)}</ul>
@@ -216,7 +234,7 @@ export default function App() {
               <ul>{servicios?.features.filter((s) => s.properties.ciudad === ciudad).sort((a, b) => a.properties.tipo.localeCompare(b.properties.tipo)).map((s) =>
                 <li key={s.properties.osm}>
                   <button className="enlace" onClick={() => irA(s.geometry.coordinates as [number, number])}>{s.properties.nombre}</button>
-                  <br /><small>{TIPOS[s.properties.tipo]} {s.properties.direccion && `· ${s.properties.direccion}`}</small>
+                  <br /><small>{SERVICIOS[s.properties.tipo]?.nombre} {s.properties.direccion && `· ${s.properties.direccion}`}</small>
                   {s.properties.telefono && <><br /><a href={`tel:${s.properties.telefono.split(';')[0]}`}>{s.properties.telefono}</a></>}
                 </li>)}</ul>
               <p className="nota">Fuente: OpenStreetMap (colaborativa). No verificado con cada institución; el estado operativo no se conoce.</p>

@@ -4,6 +4,7 @@ import type { ExpressionSpecification, GeoJSONSource } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { CENTRO, type Ciudad } from './data'
+import { BORDE_FRANJA, SERVICIOS } from './estilos'
 import { exposicion, FRANJAS } from './sim'
 
 export type Capas = { franjas: boolean; simulacion: boolean; agua: boolean; original: boolean; servicios: boolean; barrios: boolean; terraplenes: boolean }
@@ -19,7 +20,32 @@ type Props = {
   onClick: (p: [number, number]) => void
 }
 
-const ICONOS: Record<string, string> = { hospital: '#e5484d', clinic: '#f76b9c', police: '#3b6fd4', fire_station: '#f5851f' }
+/** Capas del mapa que controla cada interruptor. */
+const GRUPOS: Record<keyof Capas, string[]> = {
+  franjas: ['franjas', 'franjas-borde'],
+  simulacion: ['simulacion', 'simulacion-borde'],
+  agua: ['agua'],
+  original: ['original'],
+  servicios: ['servicios', 'servicios-letra'],
+  barrios: ['barrios'],
+  terraplenes: ['terraplenes'],
+}
+
+// Arma la ficha con nodos de texto: los nombres vienen de OpenStreetMap y no se interpretan como HTML
+function ficha(p: Record<string, string>, [lon, lat]: number[]) {
+  const div = document.createElement('div')
+  div.className = 'ficha'
+  const nodo = (tag: string, texto: string, href?: string) => {
+    const e = div.appendChild(document.createElement(tag))
+    e.textContent = texto
+    if (href) { e.setAttribute('href', href); e.setAttribute('target', '_blank'); e.setAttribute('rel', 'noreferrer') }
+  }
+  nodo('strong', p.nombre)
+  nodo('span', SERVICIOS[p.tipo]?.nombre ?? '')
+  if (p.telefono) nodo('a', p.telefono.split(';')[0], `tel:${p.telefono.split(';')[0]}`)
+  nodo('a', 'Cómo llegar', `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`)
+  return div
+}
 
 export default function MapView({ ciudad, capas, altura, opacidad, foco, onClick }: Props) {
   const div = useRef<HTMLDivElement>(null)
@@ -30,20 +56,22 @@ export default function MapView({ ciudad, capas, altura, opacidad, foco, onClick
   const [listo, setListo] = useState(false)
 
   useEffect(() => {
+    const movil = innerWidth < 900
     const m = new maplibregl.Map({
       container: div.current!,
       style: 'https://tiles.openfreemap.org/styles/liberty',
       center: CENTRO.Formosa,
-      zoom: 12,
+      zoom: movil ? 11.4 : 12,
       attributionControl: { compact: true, customAttribution: 'Cotas: GEOFOR · Datos © OpenStreetMap' },
     })
     mapa.current = m
-    // En celular el panel ocupa la mitad inferior: centra el mapa en la parte visible
-    if (innerWidth < 900) m.setPadding({ top: 0, left: 0, right: 0, bottom: div.current!.clientHeight * 0.55 })
-    m.addControl(new maplibregl.NavigationControl(), 'top-right')
-    m.addControl(new maplibregl.FullscreenControl(), 'top-right')
+    // En celular se usa el gesto de pellizco: menos botones tapando el mapa
+    if (!movil) m.addControl(new maplibregl.NavigationControl(), 'top-right')
     m.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true } }), 'top-right')
+    m.addControl(new maplibregl.FullscreenControl({ container: div.current!.parentElement! }), 'top-right')
     m.addControl(new maplibregl.ScaleControl(), 'bottom-left')
+    const tamano = new ResizeObserver(() => m.resize())
+    tamano.observe(div.current!)
 
     m.on('load', async () => {
       const corners = await fetch('./data/geofor.json').then((r) => r.json())
@@ -51,39 +79,71 @@ export default function MapView({ ciudad, capas, altura, opacidad, foco, onClick
       for (const n of ['zonas', 'agua', 'servicios', 'barrios', 'terraplenes'])
         m.addSource(n, { type: 'geojson', data: `./data/${n}.geojson` })
 
-      const colorClase = ['match', ['get', 'clase'], ...FRANJAS.flatMap((f) => [f.clase, f.color]), '#888'] as unknown as ExpressionSpecification
-      m.addLayer({ id: 'franjas', type: 'fill', source: 'zonas', paint: { 'fill-color': colorClase, 'fill-opacity': 0.6 } })
-      m.addLayer({ id: 'agua', type: 'fill', source: 'agua', paint: { 'fill-color': '#3f7fc4', 'fill-opacity': 0.75 } })
-      m.addLayer({ id: 'simulacion', type: 'fill', source: 'zonas', paint: { 'fill-color': '#1746c9', 'fill-opacity': 0 } })
-      m.addLayer({ id: 'simulacion-borde', type: 'line', source: 'zonas', paint: { 'line-color': '#0a1f66', 'line-width': 1.2, 'line-dasharray': [2, 1], 'line-opacity': 0 } })
+      const base = m.getStyle().layers
+      for (const l of base) if (/^(poi|label_other)/.test(l.id)) m.setLayoutProperty(l.id, 'visibility', 'none')
+      // Los colores van debajo de las calles para que se puedan leer
+      const calles = base.find((l) => /^(tunnel|road|bridge)/.test(l.id))?.id
+
+      const porFranja = (colores: string[]) =>
+        ['match', ['get', 'clase'], ...FRANJAS.flatMap((f, i) => [f.clase, colores[i]]), '#888'] as unknown as ExpressionSpecification
+      m.addLayer({ id: 'franjas', type: 'fill', source: 'zonas', paint: { 'fill-color': porFranja(FRANJAS.map((f) => f.color)), 'fill-opacity': 0.72 } }, calles)
+      m.addLayer({ id: 'franjas-borde', type: 'line', source: 'zonas', paint: { 'line-color': porFranja(BORDE_FRANJA), 'line-width': 1 } }, calles)
+      m.addLayer({ id: 'agua', type: 'fill', source: 'agua', paint: { 'fill-color': '#3f7fc4', 'fill-opacity': 0.65 } }, calles)
+      m.addLayer({ id: 'simulacion', type: 'fill', source: 'zonas', paint: { 'fill-color': '#1746c9', 'fill-opacity': 0 } }, calles)
+      m.addLayer({ id: 'simulacion-borde', type: 'line', source: 'zonas', paint: { 'line-color': '#0a1f66', 'line-width': 1.6, 'line-dasharray': [2, 1], 'line-opacity': 0 } })
       m.addLayer({ id: 'original', type: 'raster', source: 'original', paint: { 'raster-opacity': 0.8 } })
       m.addLayer({ id: 'terraplenes', type: 'line', source: 'terraplenes', paint: { 'line-color': '#5b3a1a', 'line-width': 4 } })
-      m.addLayer({ id: 'barrios', type: 'symbol', source: 'barrios', minzoom: 12.5,
-        layout: { 'text-field': ['get', 'nombre'], 'text-font': ['Noto Sans Bold'], 'text-size': 11 },
-        paint: { 'text-color': '#111', 'text-halo-color': '#fff', 'text-halo-width': 1.5 } })
+      m.addLayer({ id: 'barrios', type: 'symbol', source: 'barrios', minzoom: 12,
+        layout: { 'text-field': ['get', 'nombre'], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 12, 10, 15, 14], 'text-padding': 4 },
+        paint: { 'text-color': '#14233a', 'text-halo-color': '#fff', 'text-halo-width': 1.8 } })
+      const porTipo = (v: (s: (typeof SERVICIOS)[string]) => string) =>
+        ['match', ['get', 'tipo'], ...Object.entries(SERVICIOS).flatMap(([k, s]) => [k, v(s)]), v({ color: '#666', letra: '•', nombre: '' })] as unknown as ExpressionSpecification
       m.addLayer({ id: 'servicios', type: 'circle', source: 'servicios', paint: {
-        'circle-radius': 6, 'circle-stroke-width': 2, 'circle-stroke-color': '#fff',
-        'circle-color': ['match', ['get', 'tipo'], ...Object.entries(ICONOS).flat(), '#666'] as unknown as ExpressionSpecification } })
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 7, 15, 12], 'circle-stroke-width': 1.5, 'circle-stroke-color': '#fff',
+        'circle-color': porTipo((s) => s.color) } })
+      m.addLayer({ id: 'servicios-letra', type: 'symbol', source: 'servicios', layout: {
+        'text-field': porTipo((s) => s.letra), 'text-font': ['Noto Sans Bold'],
+        'text-size': ['interpolate', ['linear'], ['zoom'], 11, 9, 15, 14], 'text-allow-overlap': true, 'text-ignore-placement': true },
+        paint: { 'text-color': '#fff' } })
+
+      m.on('click', 'servicios', (e) => {
+        const f = e.features?.[0]
+        if (!f || f.geometry.type !== 'Point') return
+        new maplibregl.Popup({ offset: 12 }).setLngLat(f.geometry.coordinates as [number, number])
+          .setDOMContent(ficha(f.properties as Record<string, string>, f.geometry.coordinates)).addTo(m)
+      })
+      m.on('mouseenter', 'servicios', () => { m.getCanvas().style.cursor = 'pointer' })
+      m.on('mouseleave', 'servicios', () => { m.getCanvas().style.cursor = '' })
       setListo(true)
+      // En celular los créditos quedan plegados detrás del botón ⓘ
+      const creditos = movil ? div.current?.querySelector('.maplibregl-ctrl-attrib') : null
+      creditos?.classList.remove('maplibregl-compact-show')
+      creditos?.removeAttribute('open')
     })
     m.on('click', (e) => {
+      // Tocar un servicio abre su ficha sin cambiar el lugar consultado
+      if (m.getLayer('servicios') && m.queryRenderedFeatures(e.point, { layers: ['servicios'] }).length) return
       marca.current?.remove()
       marca.current = new maplibregl.Marker({ color: '#0b1d33' }).setLngLat(e.lngLat).addTo(m)
       click.current([e.lngLat.lng, e.lngLat.lat])
     })
-    return () => m.remove()
+    return () => { tamano.disconnect(); m.remove() }
   }, [])
 
-  useEffect(() => { mapa.current?.flyTo({ center: CENTRO[ciudad], zoom: ciudad === 'Formosa' ? 12 : 13 }) }, [ciudad])
-  useEffect(() => { if (foco) mapa.current?.flyTo({ center: foco, zoom: 15 }) }, [foco])
+  useEffect(() => { mapa.current?.flyTo({ center: CENTRO[ciudad], zoom: ciudad === 'Clorinda' ? 13 : innerWidth < 900 ? 11.4 : 12 }) }, [ciudad])
+  useEffect(() => {
+    if (!foco) return
+    const m = mapa.current!
+    marca.current?.remove()
+    marca.current = new maplibregl.Marker({ color: '#0b1d33' }).setLngLat(foco).addTo(m)
+    m.flyTo({ center: foco, zoom: 15 })
+  }, [foco])
 
   useEffect(() => {
     const m = mapa.current
     if (!m || !listo) return
-    for (const [id, visible] of Object.entries(capas)) {
-      m.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none')
-      if (id === 'simulacion') m.setLayoutProperty('simulacion-borde', 'visibility', visible ? 'visible' : 'none')
-    }
+    for (const [grupo, ids] of Object.entries(GRUPOS))
+      for (const id of ids) m.setLayoutProperty(id, 'visibility', capas[grupo as keyof Capas] ? 'visible' : 'none')
     const porClase = (bajo: number, parcial: number) => ['match', ['get', 'clase'],
       ...FRANJAS.flatMap((f) => [f.clase, { bajo, parcial, sobre: 0 }[exposicion(f.clase, altura)]]), 0] as unknown as ExpressionSpecification
     m.setPaintProperty('simulacion', 'fill-opacity', porClase(0.65, 0.28))
