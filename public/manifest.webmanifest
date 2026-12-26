@@ -1,0 +1,3 @@
+{ "name": "Formosa Alerta", "short_name": "F. Alerta", "start_url": "./", "scope": "./", "display": "standalone",
+  "background_color": "#0b1d33", "theme_color": "#0b1d33", "lang": "es-AR",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }] }

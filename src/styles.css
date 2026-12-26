@@ -1,0 +1,55 @@
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; height: 100%; }
+body { font: 14px/1.4 system-ui, sans-serif; background: #0b1d33; color: #e8eef6; }
+.app { display: flex; flex-direction: column; height: 100dvh; }
+header { display: flex; align-items: center; gap: 12px; padding: 6px 12px; flex-wrap: wrap; border-bottom: 1px solid #24405f; }
+h1 { font-size: 17px; margin: 0; letter-spacing: .5px; }
+h2 { font-size: 16px; margin: 0 0 8px; } h3 { font-size: 14px; margin: 16px 0 6px; color: #9fc4ee; }
+select, input, button { font: inherit; color: inherit; background: #13294a; border: 1px solid #31537c; border-radius: 6px; padding: 5px 8px; }
+button { cursor: pointer; } a { color: #7cc0ff; }
+.estado { display: flex; align-items: baseline; gap: 8px; flex: 1; flex-wrap: wrap; padding: 3px 10px; border-radius: 8px; border-left: 6px solid #567; }
+.estado strong { font-size: 24px; }
+.estado.evac { border-color: #ff4d4d; background: #45141c; }
+.estado.alerta { border-color: #ffb020; background: #423012; }
+.estado.normal { border-color: #3ecf8e; }
+.sos { background: #d92d20; color: #fff; font-weight: 700; font-size: 18px; padding: 6px 14px; border-radius: 8px; text-decoration: none; }
+.aviso { background: #8a5a00; padding: 4px 12px; }
+main { position: relative; flex: 1; min-height: 0; }
+.mapa { position: absolute; inset: 0; color: #222; }
+.cartel { position: absolute; top: 8px; left: 8px; right: 56px; margin: auto; max-width: 560px; background: #fff3c4; color: #4a3200; border: 2px dashed #a66f00; border-radius: 6px; padding: 4px 8px; font-size: 12px; font-weight: 700; text-align: center; }
+aside { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; max-height: 55%; display: flex; flex-direction: column; background: rgba(11,29,51,.96); border-top: 1px solid #31537c; }
+aside.cerrado .panel { display: none; }
+nav { display: flex; overflow-x: auto; gap: 2px; padding: 4px; flex: none; }
+nav button { border: 0; background: none; white-space: nowrap; padding: 6px 8px; }
+nav button.activa { background: #1f6feb; }
+nav .plegar { margin-left: auto; }
+.panel { overflow-y: auto; padding: 8px 12px 24px; }
+.tarjetas { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.tarjetas > div { flex: 1 1 90px; background: #13294a; border-radius: 8px; padding: 6px 8px; display: flex; flex-direction: column; }
+.tarjetas b { font-size: 18px; }
+small, .nota { color: #a9bcd4; font-size: 12px; }
+.nota.fuerte { color: #ffd27a; border-left: 3px solid #ffb020; padding-left: 8px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid #24405f; }
+tr.fila { cursor: pointer; } tr.fila:hover { background: #13294a; }
+figure { margin: 0; } svg { width: 100%; } svg text { fill: #a9bcd4; font-size: 9px; } .grilla { stroke: #24405f; }
+figcaption { font-size: 12px; }
+.control { display: flex; gap: 8px; align-items: center; } .control input[type=range] { flex: 1; } .control input[type=number] { width: 80px; }
+.botones { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0; }
+.franja { display: flex; flex-direction: column; border-left: 8px solid; padding: 6px 10px; background: #13294a; border-radius: 6px; }
+ul { list-style: none; padding: 0; } li { padding: 6px 0; border-bottom: 1px solid #24405f; }
+.enlace { border: 0; background: none; padding: 0; font-weight: 700; text-align: left; }
+.numeros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.numeros a { background: #13294a; border-radius: 8px; padding: 8px; text-align: center; text-decoration: none; color: inherit; display: flex; flex-direction: column; }
+.numeros b { font-size: 20px; }
+.capa { display: flex; gap: 8px; align-items: center; padding: 4px 0; }
+.ref { display: flex; gap: 8px; align-items: center; font-size: 12px; } .ref i { width: 18px; height: 12px; border-radius: 2px; flex: none; }
+:focus-visible { outline: 2px solid #ffd27a; }
+@media (min-width: 900px) {
+  aside, aside.cerrado { top: 0; right: auto; width: 390px; max-height: none; border-top: 0; border-right: 1px solid #31537c; }
+  aside.cerrado { bottom: auto; }
+  .mapa { left: 390px; }
+  .cartel { left: 398px; }
+  .maplibregl-map.mapa:fullscreen { left: 0; }
+}
+@media (max-width: 899px) { .maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right { bottom: 55%; } }
