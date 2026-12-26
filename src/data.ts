@@ -4,6 +4,9 @@ export type Ciudad = 'Formosa' | 'Clorinda'
 export const CENTRO: Record<Ciudad, [number, number]> = { Formosa: [-58.185, -26.175], Clorinda: [-57.718, -25.285] }
 
 const INA = 'https://alerta.ina.gob.ar/a5'
+// Lector de Prefectura en Supabase. Debe ejecutarse en São Paulo: desde otras regiones PNA no responde.
+const PNA = 'https://kwsfdfpicqciqcrzslms.supabase.co/functions/v1/alturas?forceFunctionRegion=sa-east-1'
+
 const ESTACION: Record<Ciudad, number> = { Formosa: 57, Clorinda: 55 } // Puerto Formosa / Puerto Pilcomayo
 
 export type Punto = { t: string; v: number }
@@ -55,7 +58,10 @@ export async function cargarRio(ciudad: Ciudad): Promise<Rio> {
   const [obs, corrida, pna] = await Promise.all([
     json<Obs[]>(`${INA}/obs/puntual/series/${id}/observaciones?timestart=${dia(-30)}&timeend=${dia(2)}`),
     json<Corrida>(`${INA}/sim/calibrados/312/corridas/last?estacion_id=${id}&var_id=2&includeProno=true`).catch(() => null),
-    json<Record<string, { altura: number; fecha: string } | null>>('./data/prefectura.json').catch(() => null),
+    json<Record<string, { altura: number; fecha: string } | null>>(PNA)
+      // Si la función falla, queda la copia publicada con el sitio (con su fecha)
+      .catch(() => json<Record<string, { altura: number; fecha: string } | null>>('./data/prefectura.json'))
+      .catch(() => null),
   ])
   const puntos = obs.map((o) => ({ t: o.timestart, v: o.valor })).sort((a, b) => a.t.localeCompare(b.t))
 

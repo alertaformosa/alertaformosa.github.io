@@ -19,10 +19,10 @@ Las marcas de coordenadas y los recuadros están fijados en el script para `mapa
 Si GEOFOR publica otro mapa con distinto encuadre, hay que ajustarlos.
 
 ## Publicación
-`.github/workflows/deploy.yml` prueba, actualiza PNA, compila y publica en GitHub Pages (rama `main`,
-ejecución manual y cada 30 min). En el repositorio: Settings → Pages → Source: **GitHub Actions**.
+`.github/workflows/deploy.yml` prueba, compila y publica en GitHub Pages (rama `main`,
+y ejecución manual). En el repositorio: Settings → Pages → Source: **GitHub Actions**.
 `base: './'` permite usar `usuario.github.io/repo/` o un dominio propio sin cambios.
-No requiere claves ni variables de entorno.
+La web no usa claves ni variables de entorno.
 
 ## Limitaciones
 - Las franjas se vectorizaron desde una imagen JPEG: los bordes tienen un error de decenas de metros
@@ -32,8 +32,7 @@ No requiere claves ni variables de entorno.
 - Sin cotas para Clorinda.
 - El agua del 24/12 es la del mapa de GEOFOR (Sentinel-1) y está recortada donde había rótulos y recuadros.
 - Servicios de OpenStreetMap sin verificar. Centros de evacuados de Clorinda según prensa, sin verificar.
-- Las tareas programadas de GitHub pueden demorarse; la app muestra la fecha de cada dato.
-- GitHub Actions no logra conectarse con Prefectura. Sin actualización manual, el río se toma del INA (un dato por día).
+- Si la función de Supabase falla, el río se toma del INA (un dato por día) o de la última copia.
 
 ## Pendiente
 Reportes ciudadanos, panel de administración, alertas push/correo (requieren Supabase);
@@ -41,12 +40,10 @@ ingreso y propagación de agua y comparación hidráulica (requieren MDE, traza 
 cauces y un modelo 2D como HEC-RAS o LISFLOOD-FP, con validación profesional); calles cortadas.
 
 ## Actualización de Prefectura
-GitHub no llega al sitio de Prefectura, así que la tarea de Windows `FormosaAlerta-Prefectura` (cada 30 min)
-sube `public/data/prefectura.json` desde una PC. Usa una copia propia en
-`%LOCALAPPDATA%\alertaformosa-actualizador` (ahí está `actualizar.log`). Solo funciona con la PC encendida,
-la sesión iniciada e internet.
+La web consulta la función `supabase/functions/alturas` (proyecto Supabase `alertaformosa`), que lee Prefectura
+desde São Paulo y guarda la respuesta 15 minutos. Desde GitHub o desde Estados Unidos, PNA no responde.
+`public/data/prefectura.json` es solo una copia de respaldo (`npm run fetch:pna` la renueva desde una PC).
 
-- Pausar: `Disable-ScheduledTask FormosaAlerta-Prefectura`
-- Eliminar: `Unregister-ScheduledTask FormosaAlerta-Prefectura`
+    npx supabase functions deploy alturas --project-ref kwsfdfpicqciqcrzslms --no-verify-jwt --use-api
 
-Como la tarea hace commits, ejecutá `git pull --rebase` antes de editar el proyecto.
+El plan gratuito de Supabase puede pausar proyectos con poca actividad: revisar el panel antes de una crecida.
