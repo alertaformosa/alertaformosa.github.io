@@ -3,6 +3,8 @@ import MapView, { type Capas } from './MapView'
 import Grafico from './Grafico'
 import Referencias from './Referencias'
 import { SERVICIOS } from './estilos'
+import { CATEGORIAS, cargarComunidad, ESTADOS_CENTRO } from './backend'
+import { Cuenca, Fecha, Guia, Icono, Instalar, Reportar } from './paneles'
 import { cargarClima, cargarRio, CENTRO, fmtDia, fmtFecha, json, num, usePeriodico, type Ciudad } from './data'
 import { areaKm2, COTA_ALERTA, COTA_EVAC, dentro, distanciaKm, FRANJAS, RECORD_1983_FORMOSA, resumen } from './sim'
 
@@ -11,10 +13,21 @@ type Zonas = FC<GeoJSON.MultiPolygon, { clase: number }>
 type Barrios = FC<GeoJSON.Point, { nombre: string; ciudad: Ciudad; franjas?: number[]; osm: string }>
 type Servicios = FC<GeoJSON.Point, { nombre: string; ciudad: Ciudad; tipo: string; telefono: string; direccion: string; osm: string }>
 
-const PESTANAS = ['Río', 'Simulador', 'Lugar', 'Emergencias', 'Clima', 'Capas'] as const
-type Pestana = (typeof PESTANAS)[number]
+const PESTANAS = ['Inicio', 'Simulador', 'Reportar', 'Emergencias', 'Más'] as const
+const SECCIONES = ['Río', 'Cuenca', 'Clima', 'Lugar', 'Guía', 'Capas'] as const
+type Pestana = (typeof PESTANAS)[number] | (typeof SECCIONES)[number]
 
-const ICONO_PESTANA: Record<Pestana, string> = { Río: '🌊', Simulador: '🎚️', Lugar: '📍', Emergencias: '🚑', Clima: '⛅', Capas: '🗂️' }
+const ICONOS: Record<Pestana, string> = {
+  Inicio: 'house-door', Simulador: 'sliders', Reportar: 'megaphone', Emergencias: 'telephone-plus', Más: 'grid',
+  Río: 'graph-up', Cuenca: 'water', Clima: 'cloud-sun', Lugar: 'geo-alt', Guía: 'life-preserver', Capas: 'layers',
+}
+const DETALLE: Record<(typeof SECCIONES)[number], string> = {
+  Río: 'Altura y pronóstico', Cuenca: 'Río arriba y abajo', Clima: 'Lluvia y tiempo',
+  Lugar: 'Cota de una zona', Guía: 'Qué hacer', Capas: 'Elegir qué ver',
+}
+// Escenario compartido por enlace (?c=Clorinda, ?altura=10.73, ?p=lat,lon)
+const enlace = new URLSearchParams(location.search)
+const alturaInicial = Number(enlace.get('altura')) >= 7 && Number(enlace.get('altura')) <= 12.5 ? Number(enlace.get('altura')) : null
 // Altura del panel en celular: solo pestañas, media pantalla o casi completa
 type Hoja = 'min' | 'medio' | 'alto'
 const HOJAS: Hoja[] = ['min', 'medio', 'alto']
@@ -45,13 +58,15 @@ function useEnLinea() {
 const comoLlegar = (p: number[]) => `https://www.google.com/maps/dir/?api=1&destination=${p[1]},${p[0]}`
 
 export default function App() {
-  const [ciudad, setCiudad] = useState<Ciudad>('Formosa')
-  const [pestana, setPestana] = useState<Pestana>('Río')
-  const [hoja, setHoja] = useState<Hoja>('min')
+  const [ciudad, setCiudad] = useState<Ciudad>(enlace.get('c') === 'Clorinda' ? 'Clorinda' : 'Formosa')
+  const [pestana, setPestana] = useState<Pestana>(alturaInicial ? 'Simulador' : 'Inicio')
+  const [hoja, setHoja] = useState<Hoja>(innerWidth < 900 && !alturaInicial ? 'min' : 'medio')
   const arrastre = useRef<number | null>(null)
-  const [capas, setCapas] = useState<Capas>({ franjas: true, simulacion: false, agua: true, original: false, servicios: true, barrios: true, terraplenes: false })
+  const [capas, setCapas] = useState<Capas>({ franjas: true, simulacion: alturaInicial != null, agua: true, original: false, servicios: true, barrios: true, terraplenes: false })
   const [opacidad, setOpacidad] = useState(0.8)
-  const [altura, setAltura] = useState<number | null>(null)
+  const [altura, setAltura] = useState<number | null>(alturaInicial)
+  const [animando, setAnimando] = useState(false)
+  const [aviso, setAviso] = useState('')
   const [punto, setPunto] = useState<[number, number] | null>(null)
   const [foco, setFoco] = useState<[number, number] | null>(null)
   const [busqueda, setBusqueda] = useState('')
@@ -63,6 +78,10 @@ export default function App() {
   const barrios = usePeriodico('barrios', () => json<Barrios>('./data/barrios.geojson'), 60).data
   const servicios = usePeriodico('servicios', () => json<Servicios>('./data/servicios.geojson'), 60).data
 
+  const comunidad = usePeriodico('comunidad', cargarComunidad, 3)
+  const reportes = comunidad.data?.reportes ?? []
+  const centros = (comunidad.data?.centros ?? []).filter((c) => c.ciudad === ciudad)
+  const avisos = (comunidad.data?.avisos ?? []).filter((a) => a.ciudad === ciudad || a.ciudad === 'Ambas')
   const ultimo = rio.data?.ultimo
   const obs = rio.data?.obs ?? []
   const delta = obs.length > 1 ? obs[obs.length - 1].v - obs[obs.length - 2].v : null
@@ -87,6 +106,40 @@ export default function App() {
     .filter((r) => r.bajo + r.parcial > 0)
     .sort((a, z) => z.bajo - a.bajo || z.parcial - a.parcial), [barrios, h])
 
+  // Animación de cotas: recorre desde la altura actual hasta el récord. No representa propagación del agua.
+  useEffect(() => {
+    if (!animando) return
+    const id = setInterval(() => setAltura((a) => {
+      const sig = +((a ?? ultimo?.v ?? 9) + 0.05).toFixed(2)
+      if (sig >= 12.2) setAnimando(false)
+      return Math.min(sig, 12.2)
+    }), 180)
+    return () => clearInterval(id)
+  }, [animando])
+  const animar = () => { if (!animando) setAltura(9); setAnimando(!animando) }
+
+  const ubicar = (despues: (p: [number, number]) => void) => {
+    setAviso('Buscando tu ubicación…')
+    navigator.geolocation.getCurrentPosition(({ coords }) => {
+      const p: [number, number] = [coords.longitude, coords.latitude]
+      const cerca = (['Formosa', 'Clorinda'] as const).find((c) => distanciaKm(p, CENTRO[c]) < 20)
+      if (!cerca) return setAviso('Estás fuera de Formosa Capital y Clorinda.')
+      setAviso(''); setCiudad(cerca); despues(p)
+    }, () => setAviso('No pudimos obtener tu ubicación. Tocá tu zona en el mapa.'), { enableHighAccuracy: true, timeout: 15000 })
+  }
+
+  const compartir = async () => {
+    const q = new URLSearchParams({ c: ciudad, ...(capas.simulacion && ciudad === 'Formosa' ? { altura: h.toFixed(2) } : {}) })
+    const url = `${location.origin}${location.pathname}?${q}`
+    const text = capas.simulacion && ciudad === 'Formosa'
+      ? `Simulación (hipotética): terreno bajo ${num(h)} m en Formosa`
+      : `Río Paraguay en ${ciudad}: ${ultimo ? `${num(ultimo.v)} m (${fmtFecha(ultimo.t)})` : 'ver altura'}`
+    try {
+      if (navigator.share) await navigator.share({ title: 'Formosa Alerta', text, url })
+      else { await navigator.clipboard.writeText(`${text} ${url}`); setAviso('Enlace copiado.') }
+    } catch { /* el usuario canceló */ }
+  }
+
   const irA = (p: [number, number]) => { setPunto(p); setFoco(p); setPestana('Lugar'); setHoja('medio') }
   const abrir = () => setHoja((x) => (x === 'min' ? 'medio' : x))
   const moverHoja = (dy: number) => setHoja((x) => {
@@ -94,7 +147,7 @@ export default function App() {
     return HOJAS[Math.min(2, Math.max(0, HOJAS.indexOf(x) + (dy < 0 ? 1 : -1)))]
   })
   const elegirPestana = (p: Pestana) => {
-    setPestana(p); abrir()
+    setPestana(p); abrir(); setAviso('')
     if (p === 'Simulador' && ciudad === 'Formosa') setCapas((c) => ({ ...c, simulacion: true }))
   }
 
@@ -127,10 +180,10 @@ export default function App() {
 
       <main className={`hoja-${hoja}`}>
         <div className="escena">
-          <MapView ciudad={ciudad} capas={ciudad === 'Formosa' ? capas : { ...capas, simulacion: false }} altura={h} opacidad={opacidad} foco={foco}
-            onClick={(p) => { setPunto(p); setPestana('Lugar'); abrir() }} />
+          <MapView ciudad={ciudad} capas={ciudad === 'Formosa' ? capas : { ...capas, simulacion: false }} altura={h} opacidad={opacidad} foco={foco} reportes={reportes} centros={centros}
+            onClick={(p) => { setPunto(p); if (pestana !== 'Reportar') setPestana('Lugar'); abrir() }} />
           {capas.simulacion && ciudad === 'Formosa' && <div className="cartel">SIMULACIÓN – ESCENARIO HIPOTÉTICO ({num(h)} m). NO REPRESENTA UNA INUNDACIÓN CONFIRMADA NI UNA ORDEN OFICIAL DE EVACUACIÓN</div>}
-          <Referencias ciudad={ciudad} capas={capas} />
+          <Referencias ciudad={ciudad} capas={capas} reportes={reportes.length > 0} centros={centros.some((c) => c.lat != null)} />
         </div>
 
         <aside>
@@ -139,10 +192,45 @@ export default function App() {
             onPointerUp={(e) => { if (arrastre.current != null) moverHoja(e.clientY - arrastre.current); arrastre.current = null }}
             onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && moverHoja(0)} />
           <nav>
-            {PESTANAS.map((p) => <button key={p} className={p === pestana ? 'activa' : ''} onClick={() => elegirPestana(p)}>
-              <span aria-hidden="true">{ICONO_PESTANA[p]}</span>{p}</button>)}
+            {PESTANAS.map((p) => <button key={p} className={p === pestana || (p === 'Más' && (SECCIONES as readonly string[]).includes(pestana)) ? 'activa' : ''} onClick={() => elegirPestana(p)}>
+              <Icono n={ICONOS[p]} />{p}</button>)}
           </nav>
           <div className="panel">
+
+            {pestana === 'Inicio' && <>
+              {avisos.map((a) => <article key={a.id} className={`alerta ${a.nivel}`}>
+                <b><Icono n="exclamation-triangle-fill" /> {a.titulo}</b><p>{a.texto}</p>
+                <small>{a.nivel.toUpperCase()} · {a.fuente} · <Fecha t={a.creado} /></small></article>)}
+              <div className={`resumen ${nivel}`}>
+                <p>{{ evac: `El río está por encima del nivel de evacuación (${num(COTA_EVAC[ciudad])} m).`, alerta: 'El río está en nivel de alerta.', normal: 'El río está por debajo del nivel de alerta.', sin: 'Sin dato de altura del río.' }[nivel]}</p>
+                {maxProno && ultimo && maxProno > ultimo.v && <p>El pronóstico oficial llega hasta <b>{num(maxProno)} m</b> en los próximos días.</p>}
+              </div>
+              <button className="principal ancho grande" onClick={() => ubicar(irA)}><Icono n="geo-alt-fill" /> ¿Cómo está mi zona?</button>
+              {aviso && <p className="nota fuerte" role="status">{aviso}</p>}
+              <div className="accesos">
+                <button onClick={() => elegirPestana('Reportar')}><Icono n="megaphone" />Reportar</button>
+                <button onClick={() => elegirPestana('Emergencias')}><Icono n="telephone" />Teléfonos</button>
+                <button onClick={() => elegirPestana('Guía')}><Icono n="life-preserver" />Qué hacer</button>
+                <button onClick={() => elegirPestana('Río')}><Icono n="graph-up" />El río</button>
+                <button onClick={compartir}><Icono n="share" />Compartir</button>
+                <a href={`https://wa.me/?text=${encodeURIComponent('Altura del río y zonas bajas en Formosa y Clorinda: https://alertaformosa.github.io/')}`} target="_blank" rel="noreferrer"><Icono n="whatsapp" />WhatsApp</a>
+              </div>
+              <Instalar />
+              <p className="nota">Herramienta ciudadana, no oficial. No reemplaza a Defensa Civil ni a Prefectura.</p>
+            </>}
+
+            {pestana === 'Más' && <div className="accesos">
+              {SECCIONES.map((x) => <button key={x} onClick={() => elegirPestana(x)}><Icono n={ICONOS[x]} />{x}<small>{DETALLE[x]}</small></button>)}
+            </div>}
+            {pestana === 'Cuenca' && <Cuenca />}
+            {pestana === 'Guía' && <Guia />}
+            {pestana === 'Reportar' && <>
+              <Reportar punto={punto} ubicar={() => ubicar((p) => { setPunto(p); setFoco(p) })} disponible={comunidad.data ? true : comunidad.error ? false : null} />
+              {aviso && <p className="nota fuerte" role="status">{aviso}</p>}
+              {reportes.length > 0 && <><h3>Reportes verificados</h3>
+                <ul>{reportes.slice(0, 30).map((r) => <li key={r.id}><button className="enlace" onClick={() => setFoco([r.lon, r.lat])}>{CATEGORIAS[r.categoria]}</button>
+                  <br /><small><Fecha t={r.creado} />{r.nota ? ` · ${r.nota}` : ''}</small></li>)}</ul></>}
+            </>}
 
             {pestana === 'Río' && <>
               <h2>Río Paraguay en {ciudad === 'Formosa' ? 'Puerto Formosa' : 'Puerto Pilcomayo (Clorinda)'}</h2>
@@ -174,11 +262,13 @@ export default function App() {
                   <input type="number" min="7" max="12.5" step="0.05" value={h} onChange={(e) => e.target.value && setAltura(+e.target.value)} /> m
                 </div>
                 <div className="botones">
-                  <button onClick={() => setAltura(null)}>Actual</button>
+                  <button className="principal" onClick={animar}><Icono n={animando ? 'pause-fill' : 'play-fill'} /> {animando ? 'Pausar' : 'Ver subida'}</button>
+                  <button onClick={() => { setAnimando(false); setAltura(null) }}>Actual</button>
                   {maxProno && <button onClick={() => setAltura(+maxProno.toFixed(2))}>Máx. pronosticado {num(maxProno)}</button>}
                   <button onClick={() => setAltura(RECORD_1983_FORMOSA)}>Récord 1983</button>
                   <button onClick={() => setAltura(11.7)}>11,70</button>
                   <button onClick={() => setAltura(12.2)}>12,20</button>
+                  <button onClick={compartir}><Icono n="share" /> Compartir</button>
                 </div>
                 <div className="tarjetas">
                   <div><small>Franjas enteras bajo esa cota</small><b>{num(exp.bajo, 1)} km²</b></div>
@@ -225,11 +315,19 @@ export default function App() {
               <h2>Teléfonos</h2>
               <div className="numeros">{NUMEROS.map(([n, d]) => <a key={n} href={`tel:${n}`}><b>{n}</b><span>{d}</span></a>)}</div>
               <h3>Centros de evacuados</h3>
+              {centros.length ? <ul>{centros.map((c) => <li key={c.id}>
+                <b>{c.nombre}</b> <span className={`chip ${c.estado}`}>{ESTADOS_CENTRO[c.estado]}</span>
+                <br /><small>{[c.direccion, c.servicios].filter(Boolean).join(' · ')}{c.capacidad != null ? ` · ${c.alojados ?? '?'} de ${c.capacidad} lugares ocupados` : ''}</small>
+                <br /><small>Actualizado <Fecha t={c.actualizado} /></small><br />
+                {c.telefono && <a href={`tel:${c.telefono}`}>{c.telefono}</a>}
+                {c.lat != null && c.lon != null && <> <a href={comoLlegar([c.lon, c.lat])} target="_blank" rel="noreferrer">Cómo llegar</a></>}
+              </li>)}</ul> : <>
               {ciudad === 'Clorinda' ? <>
                 <p><a href="tel:+543718688787"><b>Comando de Emergencia Clorinda: 3718 688787</b></a> (24 h)</p>
                 <ul><li>Polideportivo del barrio Cooperativo (llamar antes)</li><li>EPEP N.º 410</li><li>EPEP N.º 397</li></ul>
                 <p className="nota fuerte">Información tomada de notas de prensa de diciembre de 2026, sin verificación con el organismo. No se conoce su capacidad actual. Llamá antes de trasladarte.</p>
               </> : <p className="nota fuerte">Todavía no tenemos un listado verificado de centros en Formosa Capital. Consultá al 103 (Defensa Civil) o al 911.</p>}
+              </>}
               <h3>Salud, seguridad y bomberos en {ciudad}</h3>
               <ul>{servicios?.features.filter((s) => s.properties.ciudad === ciudad).sort((a, b) => a.properties.tipo.localeCompare(b.properties.tipo)).map((s) =>
                 <li key={s.properties.osm}>

@@ -3,7 +3,8 @@ import * as maplibregl from 'maplibre-gl'
 import type { ExpressionSpecification, GeoJSONSource } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
-import { CENTRO, type Ciudad } from './data'
+import { CENTRO, fmtFecha, type Ciudad } from './data'
+import { CATEGORIAS, ESTADOS_CENTRO, type Centro, type Reporte } from './backend'
 import { BORDE_FRANJA, SERVICIOS } from './estilos'
 import { exposicion, FRANJAS } from './sim'
 
@@ -18,6 +19,8 @@ type Props = {
   opacidad: number
   foco: [number, number] | null
   onClick: (p: [number, number]) => void
+  reportes: Reporte[]
+  centros: Centro[]
 }
 
 /** Capas del mapa que controla cada interruptor. */
@@ -47,7 +50,7 @@ function ficha(p: Record<string, string>, [lon, lat]: number[]) {
   return div
 }
 
-export default function MapView({ ciudad, capas, altura, opacidad, foco, onClick }: Props) {
+export default function MapView({ ciudad, capas, altura, opacidad, foco, onClick, reportes, centros }: Props) {
   const div = useRef<HTMLDivElement>(null)
   const mapa = useRef<maplibregl.Map | null>(null)
   const marca = useRef<maplibregl.Marker | null>(null)
@@ -127,7 +130,7 @@ export default function MapView({ ciudad, capas, altura, opacidad, foco, onClick
       marca.current = new maplibregl.Marker({ color: '#0b1d33' }).setLngLat(e.lngLat).addTo(m)
       click.current([e.lngLat.lng, e.lngLat.lat])
     })
-    return () => { tamano.disconnect(); m.remove() }
+    return () => { tamano.disconnect(); m.remove(); setListo(false) }
   }, [])
 
   useEffect(() => { mapa.current?.flyTo({ center: CENTRO[ciudad], zoom: ciudad === 'Clorinda' ? 13 : innerWidth < 900 ? 11.4 : 12 }) }, [ciudad])
@@ -150,6 +153,30 @@ export default function MapView({ ciudad, capas, altura, opacidad, foco, onClick
     m.setPaintProperty('simulacion-borde', 'line-opacity', porClase(1, 0.6))
     m.setPaintProperty('original', 'raster-opacity', opacidad)
   }, [listo, capas, altura, opacidad])
+
+  // Reportes verificados y centros de evacuados (marcadores con ficha; los textos no se interpretan como HTML)
+  useEffect(() => {
+    const m = mapa.current
+    if (!m) return
+    const marcador = (lon: number, lat: number, clase: string, icono: string, lineas: string[]) => {
+      const el = document.createElement('button')
+      el.className = `marcador ${clase}`
+      el.setAttribute('aria-label', lineas[0])
+      el.appendChild(document.createElement('i')).className = `bi bi-${icono}`
+      el.addEventListener('click', (e) => e.stopPropagation())
+      const ficha = document.createElement('div')
+      ficha.className = 'ficha'
+      lineas.forEach((t, i) => { ficha.appendChild(document.createElement(i ? 'span' : 'strong')).textContent = t })
+      return new maplibregl.Marker({ element: el }).setLngLat([lon, lat]).setPopup(new maplibregl.Popup({ offset: 16 }).setDOMContent(ficha)).addTo(m)
+    }
+    const todos = [
+      ...reportes.map((r) => marcador(r.lon, r.lat, 'reporte', r.categoria === 'calle_cortada' ? 'sign-stop-fill' : 'exclamation-lg',
+        [CATEGORIAS[r.categoria] ?? 'Reporte', `Verificado · ${fmtFecha(r.creado)}`, ...(r.nota ? [r.nota] : [])])),
+      ...centros.filter((c) => c.lat != null && c.lon != null).map((c) => marcador(c.lon!, c.lat!, 'centro', 'house-heart-fill',
+        [c.nombre, `Centro de evacuados · ${ESTADOS_CENTRO[c.estado]}`, ...(c.telefono ? [c.telefono] : [])])),
+    ]
+    return () => todos.forEach((x) => x.remove())
+  }, [JSON.stringify(reportes), JSON.stringify(centros)])
 
   // Fuerza la lectura de las fuentes si el navegador volvió a tener conexión
   useEffect(() => {

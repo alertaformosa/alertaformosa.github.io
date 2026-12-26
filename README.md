@@ -5,6 +5,12 @@ Altura del río Paraguay, cotas del terreno y servicios de emergencia de Formosa
 
 Sitio: https://alertaformosa.github.io/
 
+## Comunidad y administración
+Reportes ciudadanos, centros de evacuados y avisos usan Supabase (`supabase/migrations`). Panel: `/#/admin`.
+Para dar de alta un administrador: crear el usuario en Supabase (Authentication → Users) y ejecutar en el editor SQL
+`insert into public.admins select id, 'superadmin' from auth.users where email = 'CORREO';`
+Los reportes se publican solo tras verificarlos, sin descripción libre y con ubicación aproximada.
+
 ## Uso local
     npm install
     npm run fetch:pna   # último registro de Prefectura
@@ -35,9 +41,8 @@ La web no usa claves ni variables de entorno.
 - Si la función de Supabase falla, el río se toma del INA (un dato por día) o de la última copia.
 
 ## Pendiente
-Reportes ciudadanos, panel de administración, alertas push/correo (requieren Supabase);
-ingreso y propagación de agua y comparación hidráulica (requieren MDE, traza y cota de defensas,
-cauces y un modelo 2D como HEC-RAS o LISFLOOD-FP, con validación profesional); calles cortadas.
+Alertas push y por correo; fotos en reportes; ingreso y propagación de agua y comparación hidráulica
+(requieren MDE, traza y cota de defensas, cauces y un modelo 2D como HEC-RAS o LISFLOOD-FP, con validación profesional).
 
 ## Actualización de Prefectura
 La web consulta la función `supabase/functions/alturas` (proyecto Supabase `alertaformosa`), que lee Prefectura

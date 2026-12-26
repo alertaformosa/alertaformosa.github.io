@@ -4,10 +4,10 @@ import { SERVICIOS } from './estilos'
 import type { Capas } from './MapView'
 import { FRANJAS } from './sim'
 
-export default function Referencias({ ciudad, capas }: { ciudad: Ciudad; capas: Capas }) {
+export default function Referencias({ ciudad, capas, reportes, centros }: { ciudad: Ciudad; capas: Capas; reportes: boolean; centros: boolean }) {
   const [abierto, setAbierto] = useState(innerWidth >= 900)
   const formosa = ciudad === 'Formosa'
-  if (!abierto) return <button className="ref-boton" onClick={() => setAbierto(true)}>☰ Referencias</button>
+  if (!abierto) return <button className="ref-boton" onClick={() => setAbierto(true)}><i className="bi bi-list-ul" aria-hidden="true" /> Referencias</button>
   return (
     <section className="referencias" aria-label="Referencias del mapa">
       <header><b>Referencias</b><button onClick={() => setAbierto(false)} aria-label="Cerrar referencias">✕</button></header>
@@ -28,6 +28,9 @@ export default function Referencias({ ciudad, capas }: { ciudad: Ciudad; capas: 
       {formosa && capas.agua && <div className="ref"><i style={{ background: '#3f7fc4' }} /><span>Agua el 24/12 (Sentinel-1), con recortes</span></div>}
       {capas.servicios && Object.values(SERVICIOS).map((s) => <div key={s.letra} className="ref"><em style={{ background: s.color }}>{s.letra}</em><span>{s.nombre}</span></div>)}
       {capas.terraplenes && <div className="ref"><i style={{ background: '#5b3a1a', height: 4 }} /><span>Terraplén en OpenStreetMap (incompleto)</span></div>}
+
+      {reportes && <div className="ref"><em style={{ background: '#e8590c' }}>!</em><span>Reporte ciudadano verificado</span></div>}
+      {centros && <div className="ref"><em style={{ background: '#0f8a5f' }}>⌂</em><span>Centro de evacuados</span></div>}
 
       <p><small>Cotas: GEOFOR (24/12/2026), sobre MDE e IGN, en metros del hidrómetro de Puerto Formosa. Servicios: OpenStreetMap, sin verificar.</small></p>
     </section>
