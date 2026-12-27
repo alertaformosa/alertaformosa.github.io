@@ -67,3 +67,14 @@ export function distanciaKm(a: [number, number], b: [number, number]): number {
     Math.cos(a[1] * rad) * Math.cos(b[1] * rad) * Math.sin(((b[0] - a[0]) * rad) / 2) ** 2
   return 12742 * Math.asin(Math.sqrt(h))
 }
+
+/** Variación contra la lectura más cercana a 24 h antes (±3 h). Devuelve también las horas reales que separan ambas. */
+export function variacion24(historial: [string, number][], ultimo: { t: string; v: number }) {
+  const objetivo = Date.parse(ultimo.t) - 24 * 3600_000
+  let mejor: [string, number] | undefined
+  for (const h of historial) {
+    const d = Math.abs(Date.parse(h[0]) - objetivo)
+    if (d <= 3 * 3600_000 && (!mejor || d < Math.abs(Date.parse(mejor[0]) - objetivo))) mejor = h
+  }
+  return mejor ? { cm: Math.round((ultimo.v - mejor[1]) * 100), horas: Math.round((Date.parse(ultimo.t) - Date.parse(mejor[0])) / 3600_000), antes: mejor } : null
+}

@@ -10,7 +10,7 @@ import { ultimaPasada } from './gfm'
 import { CATEGORIAS, cargarComunidad, ESTADOS_CENTRO } from './backend'
 import { Cuenca, Fecha, Guia, Icono, Instalar, Reportar } from './paneles'
 import { cargarClima, cargarRio, CENTRO, fmtDia, fmtFecha, json, num, usePeriodico, type Ciudad } from './data'
-import { areaKm2, COTA_ALERTA, COTA_EVAC, dentro, distanciaKm, FRANJAS, RECORD_1983_FORMOSA, resumen } from './sim'
+import { areaKm2, COTA_ALERTA, COTA_EVAC, dentro, distanciaKm, FRANJAS, RECORD_1983_FORMOSA, resumen, variacion24 } from './sim'
 
 type FC<G extends GeoJSON.Geometry, P> = GeoJSON.FeatureCollection<G, P>
 type Zonas = FC<GeoJSON.MultiPolygon, { clase: number }>
@@ -100,11 +100,10 @@ export default function App() {
   const ultimo = rio.data?.ultimo
   const obs = rio.data?.obs ?? []
   const delta = obs.length > 1 ? obs[obs.length - 1].v - obs[obs.length - 2].v : null
-  // Contra el registro diario del día anterior (no hay una lectura con hora de exactamente 24 h antes)
-  const diaPrevio = ultimo && fmtDia(new Date(Date.parse(ultimo.t) - 86400_000).toISOString())
-  const ayer = obs.find((o) => fmtDia(o.t) === diaPrevio)
-  const cambio = ultimo && ayer ? Math.round((ultimo.v - ayer.v) * 100) : null // en cm
-  const ref = cambio != null ? cambio / 100 : delta
+  // Variación calculada con las lecturas de Prefectura que el proyecto va guardando
+  const historial = usePeriodico('historial', () => json<Record<string, [string, number][]>>('./data/historial.json'), 15).data
+  const cambio = ultimo?.fuente.startsWith('Prefectura') ? variacion24(historial?.[ciudad.toLowerCase()] ?? [], ultimo) : null
+  const ref = cambio ? cambio.cm / 100 : delta
   const tendencia = ref == null ? '—' : ref > 0.01 ? '▲ Creciendo' : ref < -0.01 ? '▼ Bajando' : '► Estable'
   const prono = rio.data?.prono ?? []
   const maxProno = prono.length ? Math.max(...prono.map((p) => p.v)) : null
@@ -188,8 +187,12 @@ export default function App() {
           {ultimo ? <>
             <strong>{num(ultimo.v)} m</strong>
             <span className="situacion"><span className="largo">{{ evac: 'SOBRE COTA DE EVACUACIÓN', alerta: 'ALERTA', normal: 'Bajo cota de alerta', sin: '' }[nivel]}</span><span className="corto">{{ evac: 'EVACUACIÓN', alerta: 'ALERTA', normal: 'Normal', sin: '' }[nivel]}</span></span> <span>{tendencia}</span>
-            {cambio != null && <span className="cambio" title={`Ayer: ${num(ayer!.v)} m (registro diario del INA)`}><b>{cambio > 0 ? '+' : ''}{cambio} cm</b> desde ayer</span>}
-            <small>{ultimo.fuente} · {fmtFecha(ultimo.t)}{antiguedadH > 12 ? ` · DATO DE HACE ${Math.round(antiguedadH)} h` : ''}</small>
+            {cambio && <span className="cambio" title={`Contra ${num(cambio.antes[1])} m del ${fmtFecha(cambio.antes[0])} (Prefectura)`}><b>{cambio.cm > 0 ? '+' : ''}{cambio.cm} cm</b> en {cambio.horas} h</span>}
+            <span className="referencias-rio">{MARCAS[ciudad].filter((m) => m.nombre === 'Evacuación' || m.nombre.includes('1983')).map((m) => {
+              const d = Math.round((ultimo.v - m.v) * 100)
+              return <span key={m.nombre} style={{ borderColor: m.color }}>{m.nombre.split(' (')[0]} <b>{num(m.v)} m</b> <i>{d > 0 ? `${m.nombre === 'Evacuación' ? 'superada' : 'superado'} por ${d} cm` : `faltan ${-d} cm`}</i></span>
+            })}</span>
+            <small>Puerto {ciudad === 'Formosa' ? 'Formosa' : 'Pilcomayo'} · {ultimo.fuente} · {fmtFecha(ultimo.t)}{antiguedadH > 12 ? ` · DATO DE HACE ${Math.round(antiguedadH)} h` : ''}</small>
           </> : <span>{rio.error ? 'No se pudo obtener la altura del río' : 'Consultando altura del río…'}</span>}
         </div>
         <a className="sos" href="tel:911">911</a>

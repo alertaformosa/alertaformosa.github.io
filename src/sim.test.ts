@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { areaKm2, dentro, distanciaKm, exposicion, resumen } from './sim'
+import { areaKm2, dentro, distanciaKm, exposicion, resumen, variacion24 } from './sim'
 // @ts-expect-error módulo JS sin tipos
 import { parsePrefectura } from '../scripts/pna.mjs'
 
@@ -38,4 +38,12 @@ describe('Prefectura', () => {
   it('devuelve null si cambia el formato', () => {
     expect(parsePrefectura('<html></html>', 'FORMOSA')).toBeNull()
   })
+})
+
+it('variación en 24 h: usa la lectura más cercana y dice las horas reales', () => {
+  const h: [string, number][] = [['2026-12-26T12:00:00-03:00', 10.05], ['2026-12-26T18:00:00-03:00', 10.14]]
+  const r = variacion24(h, { t: '2026-12-27T09:00:00-03:00', v: 10.2 })
+  expect(r?.cm).toBe(15)
+  expect(r?.horas).toBe(21)
+  expect(variacion24(h, { t: '2026-12-29T09:00:00-03:00', v: 10.2 })).toBeNull()
 })

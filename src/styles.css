@@ -173,3 +173,7 @@ progress { width: 100%; height: 8px; accent-color: var(--verde); }
 .marcas li small { margin-left: auto; white-space: nowrap; }
 .marcas li.ahora { background: var(--oscuro); color: #fff; border-color: #7cb2aa; }
 .marcas p { margin: 6px 0; }
+.referencias-rio { display: flex; flex-wrap: wrap; gap: 4px; }
+.referencias-rio > span { font-size: 12px; padding: 2px 8px; background: var(--tinte); border-left: 4px solid; border-radius: 5px; white-space: nowrap; }
+.referencias-rio i { font-style: normal; color: var(--suave); }
+@media (max-width: 899px) { .referencias-rio > span { font-size: 11px; padding: 1px 6px; } }

@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '17 * * * *' # cada hora, para registrar la lectura de Prefectura
 permissions:
   contents: read
   pages: write
@@ -21,6 +23,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - run: node scripts/historial.mjs
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:
