@@ -167,3 +167,9 @@ progress { width: 100%; height: 8px; accent-color: var(--verde); }
 .lluvia li.fuerte { background: #e3f0fa; border-color: #2b78b8; }
 .lluvia p { margin: 6px 0; }
 .cambio { padding: 2px 8px; border: 1px solid var(--borde); border-radius: 6px; font-size: 13px; white-space: nowrap; }
+.marcas ol { list-style: none; padding: 0; margin: 0; }
+.marcas li { display: flex; align-items: baseline; gap: 8px; padding: 4px 10px; border: 0; border-left: 5px solid; margin-bottom: 2px; background: var(--tinte); border-radius: 6px; }
+.marcas li b { min-width: 62px; font-variant-numeric: tabular-nums; }
+.marcas li small { margin-left: auto; white-space: nowrap; }
+.marcas li.ahora { background: var(--oscuro); color: #fff; border-color: #7cb2aa; }
+.marcas p { margin: 6px 0; }

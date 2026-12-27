@@ -3,6 +3,7 @@ import MapView, { type Capas } from './MapView'
 import MiPlan from './MiPlan'
 import Grafico from './Grafico'
 import Lluvia from './Lluvia'
+import Marcas, { MARCAS } from './Marcas'
 import Referencias from './Referencias'
 import { SERVICIOS } from './estilos'
 import { ultimaPasada } from './gfm'
@@ -228,6 +229,7 @@ export default function App() {
                 <p>{{ evac: `El río está por encima del nivel de evacuación (${num(COTA_EVAC[ciudad])} m).`, alerta: 'El río está en nivel de alerta.', normal: 'El río está por debajo del nivel de alerta.', sin: 'Sin dato de altura del río.' }[nivel]}</p>
                 {maxProno && ultimo && maxProno > ultimo.v && <p>El pronóstico oficial llega hasta <b>{num(maxProno)} m</b> en los próximos días.</p>}
               </div>
+              {ultimo && <Marcas ciudad={ciudad} actual={ultimo.v} />}
               {clima.data && <Lluvia ciudad={ciudad} clima={clima.data} consultado={clima.consultado!} verMas={() => elegirPestana('Clima')} />}
               <button className="principal ancho grande" onClick={() => ubicar(irA)}><Icono n="geo-alt-fill" /> ¿Cómo está mi zona?</button>
               {aviso && <p className="nota fuerte" role="status">{aviso}</p>}
@@ -266,10 +268,8 @@ export default function App() {
                 <div><small>Evacuación</small><b>{num(COTA_EVAC[ciudad])} m</b></div>
                 <div><small>Variación diaria</small><b>{delta == null ? '—' : `${delta > 0 ? '+' : ''}${num(delta)} m`}</b></div>
               </div>
-              <Grafico obs={obs} prono={prono} lineas={[
-                { v: COTA_EVAC[ciudad], nombre: 'Evacuación', color: '#c8333a' },
-                ...(ciudad === 'Formosa' ? [{ v: RECORD_1983_FORMOSA, nombre: 'Récord 1983', color: '#8b3fc4' }] : []),
-              ]} />
+              <Grafico obs={obs} prono={prono} lineas={MARCAS[ciudad].filter((m) => m.v < 11)} />
+              {ultimo && <Marcas ciudad={ciudad} actual={ultimo.v} />}
               <h3>Pronóstico oficial (INA)</h3>
               {prono.length ? <>
                 {sesgo > 0.2 && <p className="nota fuerte">Atención: el río se midió {num(sesgo)} m por encima de lo que este pronóstico daba para ese día. Puede subir más de lo que indica la tabla.</p>}
@@ -292,6 +292,7 @@ export default function App() {
                   <button className="principal" onClick={animar}><Icono n={animando ? 'pause-fill' : 'play-fill'} /> {animando ? 'Pausar' : 'Ver subida'}</button>
                   <button onClick={() => { setAnimando(false); setAltura(null) }}>Actual</button>
                   {maxProno && <button onClick={() => setAltura(+maxProno.toFixed(2))}>Máx. pronosticado {num(maxProno)}</button>}
+                  <button onClick={() => setAltura(9.81)}>Pico 2016</button>
                   <button onClick={() => setAltura(RECORD_1983_FORMOSA)}>Récord 1983</button>
                   <button onClick={() => setAltura(11.7)}>11,70</button>
                   <button onClick={() => setAltura(12.2)}>12,20</button>
