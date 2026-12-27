@@ -59,6 +59,10 @@ const NUMEROS = [
   ['101', 'Policía'], ['103', 'Defensa Civil'], ['106', 'Prefectura (náutica)'],
 ]
 
+const esUrgente = (nivel: string) => nivel === 'alerta' || nivel === 'emergencia'
+const Pie = ({ a }: { a: { nivel: string; fuente: string; creado: string } }) =>
+  <small>{a.nivel.toUpperCase()} · {a.fuente}{/^\d{2}\/\d{2}\/\d{4}$/.test(a.fuente) ? null : <> · <Fecha t={a.creado} /></>}</small>
+
 function useEnLinea() {
   const [on, set] = useState(navigator.onLine)
   useEffect(() => {
@@ -233,16 +237,18 @@ export default function App() {
           <div className="panel">
 
             {pestana === 'Inicio' && <>
-              {avisos.map((a) => <article key={a.id} className={`alerta nivel-${a.nivel}`}>
-                <b><Icono n="exclamation-triangle-fill" /> {a.titulo}</b><p>{a.texto}</p>
-                <small>{a.nivel.toUpperCase()} · {a.fuente}{/^\d{2}\/\d{2}\/\d{4}$/.test(a.fuente) ? null : <> · <Fecha t={a.creado} /></>}</small></article>)}
+              {/* Los avisos urgentes quedan arriba y abiertos; los informativos van plegados */}
+              {avisos.filter((a) => esUrgente(a.nivel)).map((a) => <article key={a.id} className={`alerta nivel-${a.nivel}`}>
+                <b><Icono n="exclamation-triangle-fill" /> {a.titulo}</b><p>{a.texto}</p><Pie a={a} /></article>)}
+              {clima.data && <Lluvia ciudad={ciudad} clima={clima.data} consultado={clima.consultado!} verMas={() => elegirPestana('Clima')} />}
+              {avisos.filter((a) => !esUrgente(a.nivel)).map((a) => <details key={a.id} className={`alerta nivel-${a.nivel}`}>
+                <summary><Icono n="info-circle-fill" /> {a.titulo}</summary><p>{a.texto}</p><Pie a={a} /></details>)}
               <div className={`resumen ${nivel}`}>
                 <p>{{ evac: `El río está por encima del nivel de evacuación (${num(COTA_EVAC[ciudad])} m).`, alerta: 'El río está en nivel de alerta.', normal: 'El río está por debajo del nivel de alerta.', sin: 'Sin dato de altura del río.' }[nivel]}</p>
                 {maxProno && ultimo && maxProno > ultimo.v && <p>El pronóstico oficial llega hasta <b>{num(maxProno)} m</b> en los próximos días.</p>}
               </div>
               {ultimo && barrios && <Vigilancia barrios={vigilados} fechaAgua={fechaAgua} ir={irA} />}
               {ultimo && <Marcas ciudad={ciudad} actual={ultimo.v} />}
-              {clima.data && <Lluvia ciudad={ciudad} clima={clima.data} consultado={clima.consultado!} verMas={() => elegirPestana('Clima')} />}
               <button className="principal ancho grande" onClick={() => ubicar(irA)}><Icono n="geo-alt-fill" /> ¿Cómo está mi zona?</button>
               {aviso && <p className="nota fuerte" role="status">{aviso}</p>}
               <button className="ancho grande" onClick={() => elegirPestana('Mi plan')}><Icono n="backpack2" /> Mi plan de evacuación</button>
