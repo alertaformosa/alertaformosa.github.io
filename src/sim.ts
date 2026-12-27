@@ -78,3 +78,25 @@ export function variacion24(historial: [string, number][], ultimo: { t: string; 
   }
   return mejor ? { cm: Math.round((ultimo.v - mejor[1]) * 100), horas: Math.round((Date.parse(ultimo.t) - Date.parse(mejor[0])) / 3600_000), antes: mejor } : null
 }
+
+export type Vigilado = { id: string; nombre: string; punto: [number, number]; nivel: 'alerta' | 'atencion'; motivos: string[] }
+export type BarrioDatos = { nombre: string; osm: string; franjas?: number[]; distAgua?: number; curso?: string }
+
+/** Alerta: cerca del agua y con al menos 20 % del terreno bajo la altura actual (o agua vista por satélite).
+ *  Atención: cerca del agua con terreno en la franja del río, o agua vista por satélite lejos de un curso. */
+export function vigilar(barrios: { punto: [number, number]; p: BarrioDatos }[], altura: number | undefined, satelite: string[]): Vigilado[] {
+  const orden = { alerta: 0, atencion: 1 }
+  return barrios.flatMap(({ punto, p }) => {
+    const cerca = p.distAgua != null && p.distAgua <= 500
+    const t = p.franjas && altura != null ? resumen(p.franjas, altura) : null
+    const visto = satelite.includes(p.osm)
+    const nivel = cerca && ((t && t.bajo >= 20) || visto) ? 'alerta' : (cerca && t && t.bajo + t.parcial >= 20) || visto ? 'atencion' : null
+    if (!nivel) return []
+    const motivos = [
+      ...(cerca ? [`a ${p.distAgua} m de ${p.curso || 'un curso de agua'}`] : []),
+      ...(t && t.bajo >= 20 ? [`${t.bajo}% del terreno bajo el río`] : t && t.bajo + t.parcial >= 20 ? ['terreno casi a la altura del río'] : []),
+      ...(visto ? ['el satélite vio agua fuera de lo habitual'] : []),
+    ]
+    return [{ id: p.osm, nombre: p.nombre, punto, nivel, motivos, bajo: t?.bajo ?? 0 } as Vigilado & { bajo: number }]
+  }).sort((a, b) => orden[a.nivel] - orden[b.nivel] || (b as { bajo: number } & Vigilado).bajo - (a as { bajo: number } & Vigilado).bajo)
+}

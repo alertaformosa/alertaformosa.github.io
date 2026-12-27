@@ -6,10 +6,11 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { CENTRO, fmtFecha, type Ciudad } from './data'
 import { CATEGORIAS, ESTADOS_CENTRO, type Centro, type Reporte } from './backend'
 import { GFM_CREDITO, teselas } from './gfm'
+import type { Vigilado } from './sim'
 import { BORDE_FRANJA, SERVICIOS } from './estilos'
 import { exposicion, FRANJAS } from './sim'
 
-export type Capas = { franjas: boolean; simulacion: boolean; agua: boolean; inundacion: boolean; original: boolean; servicios: boolean; barrios: boolean; terraplenes: boolean }
+export type Capas = { franjas: boolean; simulacion: boolean; agua: boolean; inundacion: boolean; alertas: boolean; original: boolean; servicios: boolean; barrios: boolean; terraplenes: boolean }
 
 maplibregl.setWorkerUrl(workerUrl)
 
@@ -24,6 +25,7 @@ type Props = {
   centros: Centro[]
   satelite: boolean
   fechaAgua: string | undefined
+  vigilados: Vigilado[]
 }
 
 /** Capas del mapa que controla cada interruptor. */
@@ -32,6 +34,7 @@ const GRUPOS: Record<keyof Capas, string[]> = {
   simulacion: ['simulacion', 'simulacion-borde'],
   agua: ['agua'],
   inundacion: ['inundacion'],
+  alertas: [], // son marcadores, no capas del mapa
   original: ['original'],
   servicios: ['servicios', 'servicios-letra'],
   barrios: ['barrios'],
@@ -54,7 +57,7 @@ function ficha(p: Record<string, string>, [lon, lat]: number[]) {
   return div
 }
 
-export default function MapView({ ciudad, capas, altura, opacidad, foco, onClick, reportes, centros, satelite, fechaAgua }: Props) {
+export default function MapView({ ciudad, capas, altura, opacidad, foco, onClick, reportes, centros, satelite, fechaAgua, vigilados }: Props) {
   const callesBase = useRef<string[]>([])
   const div = useRef<HTMLDivElement>(null)
   const mapa = useRef<maplibregl.Map | null>(null)
@@ -215,9 +218,12 @@ export default function MapView({ ciudad, capas, altura, opacidad, foco, onClick
         [CATEGORIAS[r.categoria] ?? 'Reporte', `Verificado · ${fmtFecha(r.creado)}`, ...(r.nota ? [r.nota] : [])])),
       ...centros.filter((c) => c.lat != null && c.lon != null).map((c) => marcador(c.lon!, c.lat!, 'centro', 'house-heart-fill',
         [c.nombre, `Centro de evacuados · ${ESTADOS_CENTRO[c.estado]}`, ...(c.telefono ? [c.telefono] : [])])),
+      ...vigilados.map((v) => marcador(v.punto[0], v.punto[1], v.nivel,
+        v.nivel === 'alerta' ? 'exclamation-triangle-fill' : 'exclamation',
+        [v.nombre, 'Posible ingreso de agua (estimación)', ...v.motivos])),
     ]
     return () => todos.forEach((x) => x.remove())
-  }, [JSON.stringify(reportes), JSON.stringify(centros)])
+  }, [JSON.stringify(reportes), JSON.stringify(centros), JSON.stringify(vigilados)])
 
   // Fuerza la lectura de las fuentes si el navegador volvió a tener conexión
   useEffect(() => {

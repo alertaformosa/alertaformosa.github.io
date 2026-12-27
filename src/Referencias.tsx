@@ -33,6 +33,9 @@ export default function Referencias({ ciudad, capas, reportes, centros, fechaAgu
       {capas.servicios && Object.values(SERVICIOS).map((s) => <div key={s.letra} className="ref"><em style={{ background: s.color }}>{s.letra}</em><span>{s.nombre}</span></div>)}
       {capas.terraplenes && <div className="ref"><i style={{ background: '#5b3a1a', height: 4 }} /><span>Terraplén en OpenStreetMap (incompleto)</span></div>}
 
+      {capas.alertas && <>
+        <div className="ref"><em style={{ background: '#c8333a' }}>!</em><span>Barrio en alerta: posible ingreso de agua (estimación)</span></div>
+        <div className="ref"><em style={{ background: '#d98a00' }}>!</em><span>Barrio en atención</span></div></>}
       {reportes && <div className="ref"><em style={{ background: '#e8590c' }}>!</em><span>Reporte ciudadano verificado</span></div>}
       {centros && <div className="ref"><em style={{ background: '#0f8a5f' }}>⌂</em><span>Centro de evacuados</span></div>}
 

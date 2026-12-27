@@ -8,6 +8,8 @@ Georreferenciación: se toman las marcas de coordenadas impresas en el marco.
   y=413 px -> 26°09'S ; y=1151 px -> 26°15'S
 """
 import json
+import subprocess
+import sys
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -195,3 +197,5 @@ for e in els:
 dump("servicios.geojson", services)
 dump("barrios.geojson", barrios)
 dump("terraplenes.geojson", dykes)
+# Distancia de cada barrio al río o riacho más cercano
+subprocess.run([sys.executable, str(ROOT / "scripts" / "cursos_agua.py")], check=True)

@@ -199,3 +199,11 @@ progress { width: 100%; height: 8px; accent-color: var(--verde); }
   .referencias-rio > span { display: flex; flex-direction: column; font-size: 13px; line-height: 1.3; padding: 3px 8px; white-space: normal; }
   .referencias-rio b { font-size: 16px; }
 }
+.vigilancia ul { list-style: none; padding: 0; margin: 0; }
+.vigilancia li { border: 0; border-left: 5px solid #d98a00; background: #fff5df; border-radius: 8px; padding: 6px 10px; margin-bottom: 4px; }
+.vigilancia li.alerta { border-color: #c8333a; background: #fdeaea; }
+.vigilancia li button { display: block; font-size: 15px; }
+.vigilancia li small { display: block; font-size: 13px; color: var(--tinta); }
+.vigilancia h3 { color: #96222a; font-size: 16px; }
+.marcador.alerta, .marcador.atencion { width: 26px; height: 26px; }
+.marcador.alerta { background: #c8333a; } .marcador.atencion { background: #d98a00; }

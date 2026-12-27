@@ -4,17 +4,18 @@ import MiPlan from './MiPlan'
 import Grafico from './Grafico'
 import Lluvia from './Lluvia'
 import Marcas, { MARCAS } from './Marcas'
+import Vigilancia from './Vigilancia'
 import Referencias from './Referencias'
 import { SERVICIOS } from './estilos'
-import { ultimaPasada } from './gfm'
+import { conAguaCerca, ultimaPasada } from './gfm'
 import { CATEGORIAS, cargarComunidad, ESTADOS_CENTRO } from './backend'
 import { Cuenca, Fecha, Guia, Icono, Instalar, Reportar } from './paneles'
 import { cargarClima, cargarRio, CENTRO, fmtDia, fmtFecha, json, num, usePeriodico, type Ciudad } from './data'
-import { areaKm2, COTA_ALERTA, COTA_EVAC, dentro, distanciaKm, FRANJAS, RECORD_1983_FORMOSA, resumen, variacion24 } from './sim'
+import { areaKm2, COTA_ALERTA, COTA_EVAC, dentro, distanciaKm, FRANJAS, RECORD_1983_FORMOSA, resumen, variacion24, vigilar, type BarrioDatos } from './sim'
 
 type FC<G extends GeoJSON.Geometry, P> = GeoJSON.FeatureCollection<G, P>
 type Zonas = FC<GeoJSON.MultiPolygon, { clase: number }>
-type Barrios = FC<GeoJSON.Point, { nombre: string; ciudad: Ciudad; franjas?: number[]; osm: string }>
+type Barrios = FC<GeoJSON.Point, BarrioDatos & { ciudad: Ciudad }>
 type Servicios = FC<GeoJSON.Point, { nombre: string; ciudad: Ciudad; tipo: string; telefono: string; direccion: string; osm: string }>
 
 const PESTANAS = ['Inicio', 'Simulador', 'Reportar', 'Emergencias', 'Más'] as const
@@ -50,6 +51,7 @@ const NOMBRES_CAPAS: Record<keyof Capas, string> = {
   original: 'Mapa original de GEOFOR superpuesto',
   servicios: 'Salud, seguridad y bomberos (OSM)',
   barrios: 'Nombres de barrios (OSM)',
+  alertas: 'Barrios con posible ingreso de agua (estimación)',
   terraplenes: 'Terraplenes cargados en OSM (incompleto, no es la defensa oficial)',
 }
 const NUMEROS = [
@@ -74,7 +76,7 @@ export default function App() {
   const [pestana, setPestana] = useState<Pestana>(alturaInicial ? 'Simulador' : 'Inicio')
   const [hoja, setHoja] = useState<Hoja>(innerWidth < 900 && !alturaInicial && !volviAInicio ? 'min' : 'medio')
   const arrastre = useRef<number | null>(null)
-  const [capas, setCapas] = useState<Capas>({ franjas: true, simulacion: alturaInicial != null, agua: true, inundacion: false, original: false, servicios: true, barrios: true, terraplenes: false })
+  const [capas, setCapas] = useState<Capas>({ franjas: true, simulacion: alturaInicial != null, agua: true, inundacion: false, alertas: true, original: false, servicios: true, barrios: true, terraplenes: false })
   const [opacidad, setOpacidad] = useState(0.8)
   const [altura, setAltura] = useState<number | null>(alturaInicial)
   const [animando, setAnimando] = useState(false)
@@ -113,6 +115,12 @@ export default function App() {
   const delDia = ultimo && prono.find((p) => fmtDia(p.t) === fmtDia(ultimo.t))
   const sesgo = ultimo && delDia ? ultimo.v - delDia.v : 0
 
+  const deCiudad = (barrios?.features ?? []).filter((b) => b.properties.ciudad === ciudad)
+    .map((b) => ({ punto: b.geometry.coordinates as [number, number], p: b.properties }))
+  const satBarrios = usePeriodico(`sat-${ciudad}-${fechaAgua}-${deCiudad.length}`, () => fechaAgua && deCiudad.length
+    ? conAguaCerca(fechaAgua, deCiudad.map((b) => ({ id: b.p.osm, punto: b.punto }))) : Promise.resolve([]), 30).data
+  // Las cotas solo existen para Formosa; en Clorinda se usa únicamente el satélite
+  const vigilados = vigilar(deCiudad, ciudad === 'Formosa' ? ultimo?.v : undefined, satBarrios ?? [])
   const h = altura ?? (ciudad === 'Formosa' ? ultimo?.v : undefined) ?? 10
   const areas = useMemo(() => FRANJAS.map((f) =>
     areaKm2(zonas?.features.find((z) => z.properties.clase === f.clase)?.geometry.coordinates ?? [])), [zonas])
@@ -204,7 +212,7 @@ export default function App() {
 
       <main className={`hoja-${hoja}`}>
         <div className="escena">
-          <MapView ciudad={ciudad} capas={ciudad === 'Formosa' ? capas : { ...capas, simulacion: false }} altura={h} opacidad={opacidad} foco={foco} reportes={reportes} centros={centros} satelite={satelite} fechaAgua={fechaAgua}
+          <MapView ciudad={ciudad} capas={ciudad === 'Formosa' ? capas : { ...capas, simulacion: false }} altura={h} opacidad={opacidad} foco={foco} reportes={reportes} centros={centros} satelite={satelite} fechaAgua={fechaAgua} vigilados={capas.alertas ? vigilados : []}
             onClick={(p) => { setPunto(p); if (pestana !== 'Reportar') setPestana('Lugar'); abrir() }} />
           {capas.simulacion && ciudad === 'Formosa' && <div className="cartel">SIMULACIÓN – ESCENARIO HIPOTÉTICO ({num(h)} m). NO REPRESENTA UNA INUNDACIÓN CONFIRMADA NI UNA ORDEN OFICIAL DE EVACUACIÓN</div>}
           {animando && ciudad === 'Formosa' && <div className="contador" aria-hidden="true"><Icono n="arrow-up" /> {num(h)} m</div>}
@@ -232,6 +240,7 @@ export default function App() {
                 <p>{{ evac: `El río está por encima del nivel de evacuación (${num(COTA_EVAC[ciudad])} m).`, alerta: 'El río está en nivel de alerta.', normal: 'El río está por debajo del nivel de alerta.', sin: 'Sin dato de altura del río.' }[nivel]}</p>
                 {maxProno && ultimo && maxProno > ultimo.v && <p>El pronóstico oficial llega hasta <b>{num(maxProno)} m</b> en los próximos días.</p>}
               </div>
+              {ultimo && barrios && <Vigilancia barrios={vigilados} fechaAgua={fechaAgua} ir={irA} />}
               {ultimo && <Marcas ciudad={ciudad} actual={ultimo.v} />}
               {clima.data && <Lluvia ciudad={ciudad} clima={clima.data} consultado={clima.consultado!} verMas={() => elegirPestana('Clima')} />}
               <button className="principal ancho grande" onClick={() => ubicar(irA)}><Icono n="geo-alt-fill" /> ¿Cómo está mi zona?</button>

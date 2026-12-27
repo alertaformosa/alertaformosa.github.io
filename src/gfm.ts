@@ -36,3 +36,34 @@ export async function ultimaPasada(ciudad: Ciudad): Promise<string> {
   }
   throw new Error('sin pasadas recientes')
 }
+
+/** De los puntos dados, cuáles tienen agua fuera de lo habitual en al menos el 5 % de un radio de 300 m. */
+export async function conAguaCerca(fecha: string, puntos: { id: string; punto: [number, number] }[]): Promise<string[]> {
+  const px = puntos.map((p) => mercator(...p.punto))
+  const margen = 500
+  const x0 = Math.min(...px.map((p) => p[0])) - margen, x1 = Math.max(...px.map((p) => p[0])) + margen
+  const y0 = Math.min(...px.map((p) => p[1])) - margen, y1 = Math.max(...px.map((p) => p[1])) + margen
+  const escala = Math.max(x1 - x0, y1 - y0) / 1600
+  const w = Math.round((x1 - x0) / escala), h = Math.round((y1 - y0) / escala)
+  const r = await fetch(`${WMS}&layers=observed_flood_extent_group_layer&time=${fecha}&width=${w}&height=${h}&bbox=${x0},${y0},${x1},${y1}`,
+    { signal: AbortSignal.timeout(40_000) })
+  if (!r.ok || !r.headers.get('content-type')?.startsWith('image/')) throw new Error('GFM no respondió')
+  const lienzo = document.createElement('canvas')
+  lienzo.width = w; lienzo.height = h
+  const ctx = lienzo.getContext('2d', { willReadFrequently: true })!
+  ctx.drawImage(await createImageBitmap(await r.blob()), 0, 0)
+  const datos = ctx.getImageData(0, 0, w, h).data
+  return puntos.filter((p, i) => {
+    const cx = Math.round((px[i][0] - x0) / escala), cy = Math.round((y1 - px[i][1]) / escala)
+    // Mercator estira las distancias por 1/cos(latitud)
+    const radio = Math.round(300 / Math.cos((p.punto[1] * Math.PI) / 180) / escala)
+    let total = 0, agua = 0
+    for (let dy = -radio; dy <= radio; dy++) for (let dx = -radio; dx <= radio; dx++) {
+      const x = cx + dx, y = cy + dy
+      if (dx * dx + dy * dy > radio * radio || x < 0 || y < 0 || x >= w || y >= h) continue
+      total++
+      if (datos[(y * w + x) * 4 + 3] > 0) agua++
+    }
+    return total > 0 && agua / total >= 0.05
+  }).map((p) => p.id)
+}
