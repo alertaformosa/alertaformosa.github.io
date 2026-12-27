@@ -99,7 +99,12 @@ export default function App() {
   const ultimo = rio.data?.ultimo
   const obs = rio.data?.obs ?? []
   const delta = obs.length > 1 ? obs[obs.length - 1].v - obs[obs.length - 2].v : null
-  const tendencia = delta == null ? '—' : delta > 0.01 ? '▲ Creciendo' : delta < -0.01 ? '▼ Bajando' : '► Estable'
+  // Contra el registro diario del día anterior (no hay una lectura con hora de exactamente 24 h antes)
+  const diaPrevio = ultimo && fmtDia(new Date(Date.parse(ultimo.t) - 86400_000).toISOString())
+  const ayer = obs.find((o) => fmtDia(o.t) === diaPrevio)
+  const cambio = ultimo && ayer ? Math.round((ultimo.v - ayer.v) * 100) : null // en cm
+  const ref = cambio != null ? cambio / 100 : delta
+  const tendencia = ref == null ? '—' : ref > 0.01 ? '▲ Creciendo' : ref < -0.01 ? '▼ Bajando' : '► Estable'
   const prono = rio.data?.prono ?? []
   const maxProno = prono.length ? Math.max(...prono.map((p) => p.v)) : null
   const nivel = !ultimo ? 'sin' : ultimo.v >= COTA_EVAC[ciudad] ? 'evac' : ultimo.v >= COTA_ALERTA[ciudad] ? 'alerta' : 'normal'
@@ -182,6 +187,7 @@ export default function App() {
           {ultimo ? <>
             <strong>{num(ultimo.v)} m</strong>
             <span className="situacion"><span className="largo">{{ evac: 'SOBRE COTA DE EVACUACIÓN', alerta: 'ALERTA', normal: 'Bajo cota de alerta', sin: '' }[nivel]}</span><span className="corto">{{ evac: 'EVACUACIÓN', alerta: 'ALERTA', normal: 'Normal', sin: '' }[nivel]}</span></span> <span>{tendencia}</span>
+            {cambio != null && <span className="cambio" title={`Ayer: ${num(ayer!.v)} m (registro diario del INA)`}><b>{cambio > 0 ? '+' : ''}{cambio} cm</b> desde ayer</span>}
             <small>{ultimo.fuente} · {fmtFecha(ultimo.t)}{antiguedadH > 12 ? ` · DATO DE HACE ${Math.round(antiguedadH)} h` : ''}</small>
           </> : <span>{rio.error ? 'No se pudo obtener la altura del río' : 'Consultando altura del río…'}</span>}
         </div>

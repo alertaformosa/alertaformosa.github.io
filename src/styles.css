@@ -166,3 +166,4 @@ progress { width: 100%; height: 8px; accent-color: var(--verde); }
 .lluvia li small { font-size: 11px; white-space: nowrap; }
 .lluvia li.fuerte { background: #e3f0fa; border-color: #2b78b8; }
 .lluvia p { margin: 6px 0; }
+.cambio { padding: 2px 8px; border: 1px solid var(--borde); border-radius: 6px; font-size: 13px; white-space: nowrap; }
