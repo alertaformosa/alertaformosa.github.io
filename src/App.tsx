@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import MapView, { type Capas } from './MapView'
 import MiPlan from './MiPlan'
 import Grafico from './Grafico'
+import Lluvia from './Lluvia'
 import Referencias from './Referencias'
 import { SERVICIOS } from './estilos'
 import { ultimaPasada } from './gfm'
@@ -221,6 +222,7 @@ export default function App() {
                 <p>{{ evac: `El río está por encima del nivel de evacuación (${num(COTA_EVAC[ciudad])} m).`, alerta: 'El río está en nivel de alerta.', normal: 'El río está por debajo del nivel de alerta.', sin: 'Sin dato de altura del río.' }[nivel]}</p>
                 {maxProno && ultimo && maxProno > ultimo.v && <p>El pronóstico oficial llega hasta <b>{num(maxProno)} m</b> en los próximos días.</p>}
               </div>
+              {clima.data && <Lluvia ciudad={ciudad} clima={clima.data} consultado={clima.consultado!} verMas={() => elegirPestana('Clima')} />}
               <button className="principal ancho grande" onClick={() => ubicar(irA)}><Icono n="geo-alt-fill" /> ¿Cómo está mi zona?</button>
               {aviso && <p className="nota fuerte" role="status">{aviso}</p>}
               <button className="ancho grande" onClick={() => elegirPestana('Mi plan')}><Icono n="backpack2" /> Mi plan de evacuación</button>
