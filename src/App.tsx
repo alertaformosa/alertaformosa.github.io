@@ -9,7 +9,7 @@ import Referencias from './Referencias'
 import { SERVICIOS } from './estilos'
 import { conAguaCerca, ultimaPasada } from './gfm'
 import { CATEGORIAS, cargarComunidad, ESTADOS_CENTRO } from './backend'
-import { Cuenca, Fecha, Guia, Icono, Instalar, Reportar } from './paneles'
+import { Cuenca, Fecha, Guia, Icono, Instalar, InvitarInstalar, Reportar } from './paneles'
 import { Enlaces } from './Enlaces'
 import { cargarClima, cargarRio, CENTRO, fmtDia, fmtFecha, json, num, usePeriodico, type Ciudad } from './data'
 import { areaKm2, COTA_ALERTA, COTA_EVAC, dentro, distanciaKm, FRANJAS, RECORD_1983_FORMOSA, resumen, variacion24, vigilar, type BarrioDatos } from './sim'
@@ -218,6 +218,7 @@ export default function App() {
 
       <main className={`hoja-${hoja}`}>
         <div className="escena">
+          <InvitarInstalar />
           <MapView ciudad={ciudad} capas={ciudad === 'Formosa' ? capas : { ...capas, simulacion: false }} altura={h} opacidad={opacidad} foco={foco} reportes={reportes} centros={centros} satelite={satelite} fechaAgua={fechaAgua} vigilados={capas.alertas ? vigilados : []}
             onClick={(p) => { setPunto(p); if (pestana !== 'Reportar') setPestana('Lugar'); abrir() }} />
           {capas.simulacion && ciudad === 'Formosa' && <div className="cartel">SIMULACIÓN – ESCENARIO HIPOTÉTICO ({num(h)} m). NO REPRESENTA UNA INUNDACIÓN CONFIRMADA NI UNA ORDEN OFICIAL DE EVACUACIÓN</div>}

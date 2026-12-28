@@ -129,17 +129,46 @@ export function Reportar({ punto, ubicar, disponible }: PropsReporte) {
 }
 
 // ---------- Instalar ----------
+// Un sitio no puede crear favoritos por su cuenta: se ofrece instalarlo en la pantalla de inicio.
 type EventoInstalar = Event & { prompt: () => Promise<void> }
 let pendiente: EventoInstalar | null = null
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); pendiente = e as EventoInstalar })
 
+const instalada = () => matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
+const pasos = () => /iphone|ipad|ipod/i.test(navigator.userAgent)
+  ? 'En Safari tocá el botón Compartir y elegí «Agregar a inicio».'
+  : 'Tocá el menú ⋮ del navegador y elegí «Agregar a la pantalla principal» o «Instalar app».'
+
+function useInstalar() {
+  const [ayuda, setAyuda] = useState('')
+  const instalar = () => {
+    if (!pendiente) return setAyuda(ayuda ? '' : `${pasos()} Si abriste el enlace desde otra app, primero abrilo en el navegador.`)
+    pendiente.prompt()
+    pendiente = null // el navegador permite usar cada invitación una sola vez
+  }
+  return { ayuda, instalar }
+}
+
 export function Instalar() {
-  const [ayuda, setAyuda] = useState(false)
-  if (matchMedia('(display-mode: standalone)').matches) return null
+  const { ayuda, instalar } = useInstalar()
+  if (instalada()) return null
   return <>
-    <button className="ancho" onClick={() => pendiente ? pendiente.prompt() : setAyuda(!ayuda)}><Icono n="phone" /> Instalar en el celular</button>
-    {ayuda && <p className="nota">En el menú del navegador elegí «Agregar a la pantalla de inicio» o «Instalar app». En iPhone: botón Compartir de Safari.</p>}
+    <button className="ancho" onClick={instalar}><Icono n="phone" /> Guardar en el celular</button>
+    {ayuda && <p className="nota">{ayuda}</p>}
   </>
+}
+
+/** Franja sobre el mapa, solo en celular. Una vez cerrada no vuelve a aparecer. */
+export function InvitarInstalar() {
+  const { ayuda, instalar } = useInstalar()
+  const [cerrada, setCerrada] = useState(() => { try { return localStorage.getItem('sin-invitacion') === '1' } catch { return false } })
+  if (cerrada || instalada()) return null
+  const cerrar = () => { setCerrada(true); try { localStorage.setItem('sin-invitacion', '1') } catch { /* sin almacenamiento */ } }
+  return <div className="invitar">
+    <button className="principal" onClick={instalar}><Icono n="phone" /> Guardá AlertaFormosa en tu celular</button>
+    <button className="cerrar" onClick={cerrar} aria-label="Cerrar aviso"><Icono n="x-lg" /></button>
+    {ayuda && <p role="status">{ayuda}</p>}
+  </div>
 }
 
 export const Fecha = ({ t }: { t: string }) => <time dateTime={t}>{fmtFecha(t)}</time>
