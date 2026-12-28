@@ -132,26 +132,44 @@ export function Reportar({ punto, ubicar, disponible }: PropsReporte) {
 // Un sitio no puede crear favoritos por su cuenta: se ofrece instalarlo en la pantalla de inicio.
 type EventoInstalar = Event & { prompt: () => Promise<void> }
 let pendiente: EventoInstalar | null = null
-addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); pendiente = e as EventoInstalar })
 
-const instalada = () => matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
+// Se recuerda que está instalada: al abrirla desde el ícono, al instalarla o si el navegador lo informa (Android).
+const abiertaComoApp = () => matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
+const recordar = (si: boolean) => {
+  try { si ? localStorage.setItem('instalada', '1') : localStorage.removeItem('instalada') } catch { /* sin almacenamiento */ }
+  dispatchEvent(new Event('instalada'))
+}
+const instalada = () => { try { return abiertaComoApp() || localStorage.getItem('instalada') === '1' } catch { return abiertaComoApp() } }
+if (abiertaComoApp()) recordar(true)
+addEventListener('appinstalled', () => recordar(true))
+// El navegador solo ofrece instalar cuando no está instalada (por ejemplo, si la borraron)
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); pendiente = e as EventoInstalar; recordar(false) })
+;(navigator as { getInstalledRelatedApps?: () => Promise<unknown[]> }).getInstalledRelatedApps?.()
+  .then((apps) => { if (apps.length) recordar(true) }).catch(() => {})
 const pasos = () => /iphone|ipad|ipod/i.test(navigator.userAgent)
   ? 'En Safari tocá el botón Compartir y elegí «Agregar a inicio».'
   : 'Tocá el menú ⋮ del navegador y elegí «Agregar a la pantalla principal» o «Instalar app».'
 
 function useInstalar() {
   const [ayuda, setAyuda] = useState('')
+  const [yaInstalada, setYaInstalada] = useState(instalada)
+  useEffect(() => {
+    const revisar = () => setYaInstalada(instalada())
+    revisar()
+    addEventListener('instalada', revisar)
+    return () => removeEventListener('instalada', revisar)
+  }, [])
   const instalar = () => {
     if (!pendiente) return setAyuda(ayuda ? '' : `${pasos()} Si abriste el enlace desde otra app, primero abrilo en el navegador.`)
     pendiente.prompt()
     pendiente = null // el navegador permite usar cada invitación una sola vez
   }
-  return { ayuda, instalar }
+  return { ayuda, instalar, yaInstalada }
 }
 
 export function Instalar() {
-  const { ayuda, instalar } = useInstalar()
-  if (instalada()) return null
+  const { ayuda, instalar, yaInstalada } = useInstalar()
+  if (yaInstalada) return null
   return <>
     <button className="ancho" onClick={instalar}><Icono n="phone" /> Guardar en el celular</button>
     {ayuda && <p className="nota">{ayuda}</p>}
@@ -160,9 +178,9 @@ export function Instalar() {
 
 /** Franja sobre el mapa, solo en celular. Una vez cerrada no vuelve a aparecer. */
 export function InvitarInstalar() {
-  const { ayuda, instalar } = useInstalar()
+  const { ayuda, instalar, yaInstalada } = useInstalar()
   const [cerrada, setCerrada] = useState(() => { try { return localStorage.getItem('sin-invitacion') === '1' } catch { return false } })
-  if (cerrada || instalada()) return null
+  if (cerrada || yaInstalada) return null
   const cerrar = () => { setCerrada(true); try { localStorage.setItem('sin-invitacion', '1') } catch { /* sin almacenamiento */ } }
   return <div className="invitar">
     <button className="principal" onClick={instalar}><Icono n="phone" /> Guardá AlertaFormosa en tu celular</button>
