@@ -10,6 +10,7 @@ import { SERVICIOS } from './estilos'
 import { conAguaCerca, ultimaPasada } from './gfm'
 import { CATEGORIAS, cargarComunidad, ESTADOS_CENTRO } from './backend'
 import { Cuenca, Fecha, Guia, Icono, Instalar, Reportar } from './paneles'
+import { Enlaces } from './Enlaces'
 import { cargarClima, cargarRio, CENTRO, fmtDia, fmtFecha, json, num, usePeriodico, type Ciudad } from './data'
 import { areaKm2, COTA_ALERTA, COTA_EVAC, dentro, distanciaKm, FRANJAS, RECORD_1983_FORMOSA, resumen, variacion24, vigilar, type BarrioDatos } from './sim'
 
@@ -208,6 +209,7 @@ export default function App() {
           </> : <span>{rio.error ? 'No se pudo obtener la altura del río' : 'Consultando altura del río…'}</span>}
         </div>
         <a className="sos" href="tel:911">911</a>
+        <Enlaces clase="en-cabecera" />
       </header>
       {(!enLinea || rio.error) && <div className="aviso">
         {!enLinea ? 'Sin conexión. ' : 'La fuente no responde. '}
@@ -240,9 +242,7 @@ export default function App() {
               {/* Los avisos urgentes quedan arriba y abiertos; los informativos van plegados */}
               {avisos.filter((a) => esUrgente(a.nivel)).map((a) => <article key={a.id} className={`alerta nivel-${a.nivel}`}>
                 <b><Icono n="exclamation-triangle-fill" /> {a.titulo}</b><p>{a.texto}</p><Pie a={a} /></article>)}
-              <a className="boton mascotas ancho grande" href="https://script.google.com/macros/s/AKfycbxjAy9g3okTYSVQR_GWjNGurp3uUAAoSHQaMqNDAfg8MUMlSVMw4jEwMWMWsdRLFvfg4w/exec" target="_blank" rel="noreferrer"><Icono n="heart-fill" /> Red de Ayuda para Mascotas</a>
-              <a className="boton principal ancho grande" href="https://www.argentina.gob.ar/seguridad/pasosinternacionales" target="_blank" rel="noreferrer">
-                <svg style={{ width: '1.2em', height: '1.2em', flex: 'none' }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.5" /><path d="M12 7.5V21M8 11h8M4 14c0 4 3.5 7 8 7s8-3 8-7M2.5 15.5 4 14l1.5 1.5M18.5 15.5 20 14l1.5 1.5" /></svg> Estado de Pasos Fronterizos</a>
+              <Enlaces clase="en-panel" />
               {clima.data && <Lluvia ciudad={ciudad} clima={clima.data} consultado={clima.consultado!} verMas={() => elegirPestana('Clima')} />}
               {avisos.filter((a) => !esUrgente(a.nivel)).map((a) => <details key={a.id} className={`alerta nivel-${a.nivel}`}>
                 <summary><Icono n="info-circle-fill" /> {a.titulo}</summary><p>{a.texto}</p><Pie a={a} /></details>)}
