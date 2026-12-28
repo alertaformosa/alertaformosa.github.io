@@ -28,8 +28,10 @@ export function usePeriodico<T>(clave: string, cargar: () => Promise<T>, minutos
     let guardado: Cargado<T> = {}
     try { guardado = JSON.parse(localStorage.getItem(clave) ?? '{}') } catch { /* copia dañada */ }
     setEstado(guardado)
-    const pedir = () =>
-      cargar()
+    let ultimoPedido = 0
+    const pedir = () => {
+      ultimoPedido = Date.now()
+      return cargar()
         .then((data) => {
           const nuevo = { data, consultado: Date.now() }
           try { localStorage.setItem(clave, JSON.stringify(nuevo)) } catch { /* sin espacio */ }
@@ -37,9 +39,13 @@ export function usePeriodico<T>(clave: string, cargar: () => Promise<T>, minutos
           if (vivo) setEstado(nuevo)
         })
         .catch(() => vivo && setEstado({ ...guardado, error: true }))
+    }
     pedir()
     const id = setInterval(pedir, minutos * 60_000)
-    return () => { vivo = false; clearInterval(id) }
+    // El celular pausa el temporizador en segundo plano: al volver a la app se consulta de nuevo
+    const alVolver = () => { if (document.visibilityState === 'visible' && Date.now() - ultimoPedido > 60_000) pedir() }
+    document.addEventListener('visibilitychange', alVolver)
+    return () => { vivo = false; clearInterval(id); document.removeEventListener('visibilitychange', alVolver) }
   }, [clave])
   return estado
 }

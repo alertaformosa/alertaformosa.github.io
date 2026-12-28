@@ -1,14 +1,15 @@
 {
- "consultado": "2026-12-26T19:40:58.175Z",
+ "consultado": "2026-12-28T19:13:10.323Z",
  "fuente": "https://contenidosweb.prefecturanaval.gob.ar/alturas/",
+ "region": "sa-east-1",
  "formosa": {
-  "altura": 10.09,
-  "fecha": "2026-12-26T15:00:00-03:00",
+  "altura": 10.35,
+  "fecha": "2026-12-28T12:00:00-03:00",
   "estado": "EVACUACION CRECE"
  },
  "clorinda": {
-  "altura": 9.43,
-  "fecha": "2026-12-26T15:00:00-03:00",
+  "altura": 9.6,
+  "fecha": "2026-12-28T15:00:00-03:00",
   "estado": "EVACUACION CRECE"
  }
 }
