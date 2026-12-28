@@ -240,7 +240,7 @@ export default function App() {
               {/* Los avisos urgentes quedan arriba y abiertos; los informativos van plegados */}
               {avisos.filter((a) => esUrgente(a.nivel)).map((a) => <article key={a.id} className={`alerta nivel-${a.nivel}`}>
                 <b><Icono n="exclamation-triangle-fill" /> {a.titulo}</b><p>{a.texto}</p><Pie a={a} /></article>)}
-              <a className="boton principal ancho grande" href="https://script.google.com/macros/s/AKfycbxjAy9g3okTYSVQR_GWjNGurp3uUAAoSHQaMqNDAfg8MUMlSVMw4jEwMWMWsdRLFvfg4w/exec" target="_blank" rel="noreferrer"><Icono n="heart-fill" /> Red de Ayuda para Mascotas</a>
+              <a className="boton mascotas ancho grande" href="https://script.google.com/macros/s/AKfycbxjAy9g3okTYSVQR_GWjNGurp3uUAAoSHQaMqNDAfg8MUMlSVMw4jEwMWMWsdRLFvfg4w/exec" target="_blank" rel="noreferrer"><Icono n="heart-fill" /> Red de Ayuda para Mascotas</a>
               {clima.data && <Lluvia ciudad={ciudad} clima={clima.data} consultado={clima.consultado!} verMas={() => elegirPestana('Clima')} />}
               {avisos.filter((a) => !esUrgente(a.nivel)).map((a) => <details key={a.id} className={`alerta nivel-${a.nivel}`}>
                 <summary><Icono n="info-circle-fill" /> {a.titulo}</summary><p>{a.texto}</p><Pie a={a} /></details>)}
