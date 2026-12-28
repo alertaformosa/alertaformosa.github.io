@@ -64,6 +64,12 @@ export default function MapView({ ciudad, capas, altura, opacidad, foco, onClick
   const marca = useRef<maplibregl.Marker | null>(null)
   const click = useRef(onClick)
   click.current = onClick
+  // Un solo globo a la vez: el que se abre cierra el anterior
+  const abierto = useRef<maplibregl.Popup | null>(null)
+  const unico = (globo: maplibregl.Popup) => globo.on('open', () => {
+    if (abierto.current !== globo) abierto.current?.remove()
+    abierto.current = globo
+  })
   const avisados = useRef<{ punto: [number, number]; marcador: maplibregl.Marker }[]>([])
   const [listo, setListo] = useState(false)
 
@@ -126,8 +132,10 @@ export default function MapView({ ciudad, capas, altura, opacidad, foco, onClick
       m.on('click', 'servicios', (e) => {
         const f = e.features?.[0]
         if (!f || f.geometry.type !== 'Point') return
-        new maplibregl.Popup({ offset: 12 }).setLngLat(f.geometry.coordinates as [number, number])
-          .setDOMContent(ficha(f.properties as Record<string, string>, f.geometry.coordinates)).addTo(m)
+        const globo = new maplibregl.Popup({ offset: 12 }).setLngLat(f.geometry.coordinates as [number, number])
+          .setDOMContent(ficha(f.properties as Record<string, string>, f.geometry.coordinates))
+        unico(globo)
+        globo.addTo(m)
       })
       m.on('mouseenter', 'servicios', () => { m.getCanvas().style.cursor = 'pointer' })
       m.on('mouseleave', 'servicios', () => { m.getCanvas().style.cursor = '' })
@@ -218,6 +226,7 @@ export default function MapView({ ciudad, capas, altura, opacidad, foco, onClick
       ficha.className = 'ficha'
       lineas.forEach((t, i) => { ficha.appendChild(document.createElement(i ? 'span' : 'strong')).textContent = t })
       const marca = new maplibregl.Marker({ element: el }).setLngLat([lon, lat]).setPopup(new maplibregl.Popup({ offset: 16 }).setDOMContent(ficha)).addTo(m)
+      unico(marca.getPopup())
       // El toque no llega al mapa (no cambia el lugar consultado), así que el globo se abre acá.
       // Con teclado (detail 0) ya lo abre MapLibre.
       el.addEventListener('click', (e) => { e.stopPropagation(); if (e.detail) marca.togglePopup() })
