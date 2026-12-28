@@ -11,6 +11,7 @@ import { conAguaCerca, ultimaPasada } from './gfm'
 import { CATEGORIAS, cargarComunidad, ESTADOS_CENTRO } from './backend'
 import { Cuenca, Fecha, Guia, Icono, Instalar, InvitarInstalar, Reportar } from './paneles'
 import { Enlaces } from './Enlaces'
+import TarjetaRio from './TarjetaRio'
 import { cargarClima, cargarRio, CENTRO, fmtDia, fmtFecha, json, num, usePeriodico, type Ciudad } from './data'
 import { areaKm2, COTA_ALERTA, COTA_EVAC, dentro, distanciaKm, FRANJAS, RECORD_1983_FORMOSA, resumen, variacion24, vigilar, type BarrioDatos } from './sim'
 
@@ -89,6 +90,7 @@ export default function App() {
   const [punto, setPunto] = useState<[number, number] | null>(null)
   const [foco, setFoco] = useState<[number, number] | null>(null)
   const [busqueda, setBusqueda] = useState('')
+  const [tarjeta, setTarjeta] = useState(false)
   const enLinea = useEnLinea()
   const [satelite, setSatelite] = useState(() => { try { return localStorage.getItem('base') === 'satelite' } catch { return false } })
   useEffect(() => { try { localStorage.setItem('base', satelite ? 'satelite' : 'mapa') } catch { /* sin almacenamiento */ } }, [satelite])
@@ -172,6 +174,11 @@ export default function App() {
     } catch { /* el usuario canceló */ }
   }
 
+  const widget = ultimo && <button className={`widget-rio ${nivel}`} onClick={() => setTarjeta(true)}>
+    <span><small>Río en {ciudad} · {fmtFecha(ultimo.t)}</small><strong>{num(ultimo.v)} m</strong></span>
+    <span className="accion"><span><Icono n="whatsapp" /> <Icono n="instagram" /></span>Compartir en tu estado</span>
+  </button>
+
   const irA = (p: [number, number]) => { setPunto(p); setFoco(p); setPestana('Lugar'); setHoja('medio') }
   const abrir = () => setHoja((x) => (x === 'min' ? 'medio' : x))
   const moverHoja = (dy: number) => setHoja((x) => {
@@ -206,6 +213,7 @@ export default function App() {
               return <span key={m.nombre} style={{ borderColor: m.color }}>{m.nombre.split(' (')[0]} <b>{num(m.v)} m</b> <i>{d > 0 ? `${m.nombre === 'Evacuación' ? 'superada' : 'superado'} por ${d} cm` : `faltan ${-d} cm`}</i></span>
             })}</span>
             <small>Puerto {ciudad === 'Formosa' ? 'Formosa' : 'Pilcomayo'} · {ultimo.fuente} · {fmtFecha(ultimo.t)}{antiguedadH > 12 ? ` · DATO DE HACE ${Math.round(antiguedadH)} h` : ''}</small>
+            <button className="boton-estados" onClick={() => setTarjeta(true)}><Icono n="whatsapp" /> <Icono n="instagram" /> Compartir esta altura en tu estado</button>
           </> : <span>{rio.error ? 'No se pudo obtener la altura del río' : 'Consultando altura del río…'}</span>}
         </div>
         <a className="sos" href="tel:911">911</a>
@@ -244,6 +252,7 @@ export default function App() {
               {avisos.filter((a) => esUrgente(a.nivel)).map((a) => <article key={a.id} className={`alerta nivel-${a.nivel}`}>
                 <b><Icono n="exclamation-triangle-fill" /> {a.titulo}</b><p>{a.texto}</p><Pie a={a} /></article>)}
               <Enlaces clase="en-panel" />
+              {widget}
               {clima.data && <Lluvia ciudad={ciudad} clima={clima.data} consultado={clima.consultado!} verMas={() => elegirPestana('Clima')} />}
               {avisos.filter((a) => !esUrgente(a.nivel)).map((a) => <details key={a.id} className={`alerta nivel-${a.nivel}`}>
                 <summary><Icono n="info-circle-fill" /> {a.titulo}</summary><p>{a.texto}</p><Pie a={a} /></details>)}
@@ -290,6 +299,7 @@ export default function App() {
                 <div><small>Evacuación</small><b>{num(COTA_EVAC[ciudad])} m</b></div>
                 <div><small>Variación diaria</small><b>{delta == null ? '—' : `${delta > 0 ? '+' : ''}${num(delta)} m`}</b></div>
               </div>
+              {widget}
               <Grafico obs={obs} prono={prono} lineas={MARCAS[ciudad].filter((m) => m.v < 11)} />
               {ultimo && <Marcas ciudad={ciudad} actual={ultimo.v} />}
               <h3>Pronóstico oficial (INA)</h3>
@@ -423,6 +433,8 @@ export default function App() {
           </div>
         </aside>
       </main>
+      {tarjeta && ultimo && <TarjetaRio cerrar={() => setTarjeta(false)} datos={{ ciudad, altura: ultimo.v, fecha: ultimo.t, fuente: ultimo.fuente,
+        variacion: ref, horas: cambio?.horas ?? null }} />}
     </div>
   )
 }
