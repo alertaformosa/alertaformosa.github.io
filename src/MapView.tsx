@@ -8,7 +8,7 @@ import { CATEGORIAS, ESTADOS_CENTRO, type Centro, type Reporte } from './backend
 import { GFM_CREDITO, teselas } from './gfm'
 import type { Vigilado } from './sim'
 import { BORDE_FRANJA, SERVICIOS } from './estilos'
-import { exposicion, FRANJAS } from './sim'
+import { distanciaKm, exposicion, FRANJAS } from './sim'
 
 export type Capas = { franjas: boolean; simulacion: boolean; agua: boolean; inundacion: boolean; alertas: boolean; original: boolean; servicios: boolean; barrios: boolean; terraplenes: boolean }
 
@@ -64,6 +64,7 @@ export default function MapView({ ciudad, capas, altura, opacidad, foco, onClick
   const marca = useRef<maplibregl.Marker | null>(null)
   const click = useRef(onClick)
   click.current = onClick
+  const avisados = useRef<{ punto: [number, number]; marcador: maplibregl.Marker }[]>([])
   const [listo, setListo] = useState(false)
 
   useEffect(() => {
@@ -142,6 +143,12 @@ export default function MapView({ ciudad, capas, altura, opacidad, foco, onClick
       marca.current?.remove()
       marca.current = new maplibregl.Marker({ color: '#0b1d33' }).setLngLat(e.lngLat).addTo(m)
       click.current([e.lngLat.lng, e.lngLat.lat])
+      // Tocar cerca de un barrio señalado (300 m, o 45 px con el mapa alejado) abre su globo
+      const cercano = avisados.current
+        .map((a) => ({ ...a, km: distanciaKm(a.punto, [e.lngLat.lng, e.lngLat.lat]), px: m.project(a.punto).dist(e.point) }))
+        .filter((a) => a.km <= 0.3 || a.px <= 45)
+        .sort((a, b) => a.km - b.km)[0]
+      if (cercano && !cercano.marcador.getPopup().isOpen()) cercano.marcador.togglePopup()
     })
     return () => { tamano.disconnect(); m.remove(); setListo(false) }
   }, [])
@@ -207,20 +214,25 @@ export default function MapView({ ciudad, capas, altura, opacidad, foco, onClick
       el.className = `marcador ${clase}`
       el.setAttribute('aria-label', lineas[0])
       el.appendChild(document.createElement('i')).className = `bi bi-${icono}`
-      el.addEventListener('click', (e) => e.stopPropagation())
       const ficha = document.createElement('div')
       ficha.className = 'ficha'
       lineas.forEach((t, i) => { ficha.appendChild(document.createElement(i ? 'span' : 'strong')).textContent = t })
-      return new maplibregl.Marker({ element: el }).setLngLat([lon, lat]).setPopup(new maplibregl.Popup({ offset: 16 }).setDOMContent(ficha)).addTo(m)
+      const marca = new maplibregl.Marker({ element: el }).setLngLat([lon, lat]).setPopup(new maplibregl.Popup({ offset: 16 }).setDOMContent(ficha)).addTo(m)
+      // El toque no llega al mapa (no cambia el lugar consultado), así que el globo se abre acá.
+      // Con teclado (detail 0) ya lo abre MapLibre.
+      el.addEventListener('click', (e) => { e.stopPropagation(); if (e.detail) marca.togglePopup() })
+      return marca
     }
+    const barrios = vigilados.map((v) => ({ punto: v.punto, marcador: marcador(v.punto[0], v.punto[1], v.nivel,
+      v.nivel === 'alerta' ? 'exclamation-triangle-fill' : 'exclamation',
+      [v.nombre, 'Posible barrio inundable (estimación)', ...v.motivos, 'No está confirmado. Ante dudas, llamá al 103.']) }))
+    avisados.current = barrios
     const todos = [
       ...reportes.map((r) => marcador(r.lon, r.lat, 'reporte', r.categoria === 'calle_cortada' ? 'sign-stop-fill' : 'exclamation-lg',
         [CATEGORIAS[r.categoria] ?? 'Reporte', `Verificado · ${fmtFecha(r.creado)}`, ...(r.nota ? [r.nota] : [])])),
       ...centros.filter((c) => c.lat != null && c.lon != null).map((c) => marcador(c.lon!, c.lat!, 'centro', 'house-heart-fill',
         [c.nombre, `Centro de evacuados · ${ESTADOS_CENTRO[c.estado]}`, ...(c.telefono ? [c.telefono] : [])])),
-      ...vigilados.map((v) => marcador(v.punto[0], v.punto[1], v.nivel,
-        v.nivel === 'alerta' ? 'exclamation-triangle-fill' : 'exclamation',
-        [v.nombre, 'Posible ingreso de agua (estimación)', ...v.motivos])),
+      ...barrios.map((b) => b.marcador),
     ]
     return () => todos.forEach((x) => x.remove())
   }, [JSON.stringify(reportes), JSON.stringify(centros), JSON.stringify(vigilados)])
