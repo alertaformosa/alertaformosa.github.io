@@ -41,13 +41,17 @@ export default function MiPlan() {
     setEstado('Buscando tu ubicación…')
     navigator.geolocation.getCurrentPosition(({ coords }) => {
       setUbicacion(`https://maps.google.com/?q=${coords.latitude.toFixed(5)},${coords.longitude.toFixed(5)}`)
-      setEstado('Ubicación agregada al mensaje.')
+      setEstado('Ubicación agregada a «Estoy a salvo» y al plan que compartas.')
     }, () => setEstado('No pudimos obtener tu ubicación. Podés enviar el mensaje igual.'), { enableHighAccuracy: true, timeout: 15000 })
   }
   const aSalvo = `Estoy a salvo.${ubicacion ? ` Estoy acá: ${ubicacion}` : ''}`
-  const resumen = ['Nuestro plan de evacuación:', ...CAMPOS.filter(([k]) => plan[k]).map(([k, t]) => `• ${t}: ${plan[k]}`)].join('\n')
   const marcar = (item: string) => setPlan((p) => ({ ...p, listos: p.listos.includes(item) ? p.listos.filter((x) => x !== item) : [...p.listos, item] }))
-  const listos = MOCHILA.filter((m) => plan.listos.includes(m)).length
+  const enMochila = MOCHILA.filter((m) => plan.listos.includes(m))
+  const listos = enMochila.length
+  const resumen = ['Nuestro plan de evacuación:',
+    ...CAMPOS.filter(([k]) => plan[k]).map(([k, t]) => `• ${t}: ${plan[k]}`),
+    ...(listos ? ['', `Mochila de emergencia (${listos} de ${MOCHILA.length} listos):`, ...enMochila.map((m) => `✅ ${m}`)] : []),
+    ...(ubicacion ? ['', `Mi ubicación: ${ubicacion}`] : [])].join('\n')
 
   return <>
     <h2><Icono n="backpack2" /> Mi plan de evacuación</h2>
