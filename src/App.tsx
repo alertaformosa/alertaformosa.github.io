@@ -231,7 +231,7 @@ export default function App() {
               </div>
               <Curva valores={curva} />
             </div>
-            <div className="kpi">
+            <div className={`kpi tendencia ${tendencia.split(' ')[1]?.toLowerCase() ?? ''}`}>
               <small>Tendencia</small>
               <b>{tendencia}</b>
               <i title={cambio ? `Contra ${num(cambio.antes[1])} m del ${fmtFecha(cambio.antes[0])} (Prefectura)` : undefined}>{cambio ? `${cambio.cm > 0 ? '+' : ''}${cambio.cm} cm en ${cambio.horas} h` : ' '}</i>
@@ -241,7 +241,7 @@ export default function App() {
               return <div key={m.nombre} className="kpi">
                 <small><em style={{ background: m.color }} />{m.nombre.split(' (')[0]}</small>
                 <b>{num(m.v)} m</b>
-                <i>{d > 0 ? `${m.nombre === 'Evacuación' ? 'superada' : 'superado'} por ${d} cm` : `faltan ${-d} cm`}</i>
+                <i>{d > 0 ? <><span className="largo">{m.nombre === 'Evacuación' ? 'superada' : 'superado'} por {d} cm</span><span className="corto">{d} cm arriba</span></> : `faltan ${-d} cm`}</i>
               </div>
             })}
           </> : <div className="kpi">{rio.error ? 'No se pudo obtener la altura del río' : 'Consultando altura del río…'}</div>}

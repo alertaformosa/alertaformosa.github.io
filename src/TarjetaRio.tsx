@@ -98,11 +98,13 @@ function dibujar(d: DatosTarjeta): HTMLCanvasElement {
   // Indicadores
   const cm = d.variacion == null ? null : Math.round(d.variacion * 100)
   const tendencia = d.estacionado ? '► Estacionado' : cm == null ? '—' : cm > 0 ? '▲ Creciendo' : cm < 0 ? '▼ Bajando' : '► Estable'
+  // Mismos colores que la tarjeta de tendencia de la pantalla principal
+  const tono = d.estacionado ? '#8a5a00' : cm == null ? TINTA : cm > 0 ? '#b3262d' : cm < 0 ? '#1d7a55' : '#1f659c'
   const indicadores = [
-    { titulo: 'Tendencia', color: '', valor: tendencia, detalle: cm ? `${cm > 0 ? '+' : ''}${cm} cm${d.horas ? ` en ${d.horas} h` : ''}` : '' },
+    { titulo: 'Tendencia', color: '', tono, valor: tendencia, detalle: cm ? `${cm > 0 ? '+' : ''}${cm} cm${d.horas ? ` en ${d.horas} h` : ''}` : '' },
     ...MARCAS[d.ciudad].filter((m) => m.nombre === 'Evacuación' || m.nombre.includes('1983')).reverse().map((m) => {
       const dif = Math.round((d.altura - m.v) * 100)
-      return { titulo: m.nombre.split(' (')[0], color: m.color, valor: `${num(m.v)} m`,
+      return { titulo: m.nombre.split(' (')[0], color: m.color, tono: TINTA, valor: `${num(m.v)} m`,
         detalle: dif > 0 ? `${m.nombre === 'Evacuación' ? 'superada' : 'superado'} por ${dif} cm` : `faltan ${-dif} cm` }
     }),
   ]
@@ -111,7 +113,7 @@ function dibujar(d: DatosTarjeta): HTMLCanvasElement {
     tarjeta(x, 846, 304, 196)
     if (k.color) { c.fillStyle = k.color; c.beginPath(); c.arc(x + 36, 892, 9, 0, Math.PI * 2); c.fill() }
     escribir(k.titulo, x + (k.color ? 56 : 28), 894, 29, 600, SUAVE, 'left', 220)
-    escribir(k.valor, x + 28, 954, 48, 800, TINTA, 'left', 252)
+    escribir(k.valor, x + 28, 954, 48, 800, k.tono, 'left', 252)
     escribir(k.detalle, x + 28, 1008, 27, 500, SUAVE, 'left', 252)
   })
 

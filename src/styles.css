@@ -272,6 +272,12 @@ th, td { padding-block: 8px; }
 
 nav .grupo, nav .solo-pc { display: none; }
 
+/* Estado del río: un color por tendencia */
+.kpi.creciendo { background: #fdecec; } .kpi.creciendo b { color: #b3262d; }
+.kpi.estacionado { background: #fff3da; } .kpi.estacionado b { color: #8a5a00; }
+.kpi.bajando { background: #e3f4ec; } .kpi.bajando b { color: #1d7a55; }
+.kpi.estable { background: #e8f1fa; } .kpi.estable b { color: #1f659c; }
+
 @media (min-width: 900px) {
   .app { padding-left: 232px; }
   .app::before { content: ''; position: fixed; inset: 0 auto 0 0; width: 232px; background: #fff; box-shadow: var(--sombra); }
@@ -310,14 +316,16 @@ nav .grupo, nav .solo-pc { display: none; }
   .marca > span { display: grid; width: 32px; height: 32px; font-size: 17px; }
   h1 { font-size: 17px; }
   header .sos { padding: 8px 12px; }
-  .indicadores { grid-column: 1 / -1; grid-row: 2; grid-template-columns: repeat(3, 1fr); gap: 0; overflow: hidden; border: 1px solid var(--borde); border-radius: var(--radio); }
-  .kpi { box-shadow: none; border-radius: 0; padding: 6px 10px; gap: 0; }
+  .indicadores { grid-column: 1 / -1; grid-row: 2; grid-template-columns: 1.15fr 1fr 1fr; gap: 0; overflow: hidden; border: 1px solid var(--borde); border-radius: var(--radio); }
+  /* Títulos, valores y detalles alineados entre las tres columnas */
+  .kpi { box-shadow: none; border-radius: 0; padding: 6px 8px; gap: 1px; justify-content: flex-start; }
+  .kpi small { line-height: 16px; white-space: nowrap; }
   .kpi + .kpi + .kpi { border-left: 1px solid var(--borde); }
   .kpi.actual { grid-column: 1 / -1; padding: 8px 14px; }
   .kpi.actual strong { font-size: 34px; }
-  .kpi b { font-size: 16px; }
+  .kpi b { font-size: min(16px, 4.1vw); line-height: 22px; }
   .kpi small { font-size: 11px; }
-  .kpi i { font-size: 11px; line-height: 1.3; }
+  .kpi i { font-size: 10.5px; line-height: 1.3; }
   .curva { height: 46px; }
   .titulo { grid-column: 1; grid-row: 3; align-self: center; min-width: 0; line-height: 1.25; }
   .titulo h2 { display: none; }
