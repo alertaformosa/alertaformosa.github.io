@@ -12,7 +12,7 @@ import { CATEGORIAS, cargarComunidad, ESTADOS_CENTRO } from './backend'
 import { Cuenca, Fecha, Guia, Icono, Instalar, InvitarInstalar, Reportar } from './paneles'
 import { Enlaces } from './Enlaces'
 import TarjetaRio from './TarjetaRio'
-import { cargarClima, cargarRio, CENTRO, fmtDia, fmtFecha, json, num, usePeriodico, type Ciudad } from './data'
+import { cargarClima, cargarRio, CENTRO, fmtDia, fmtFecha, json, num, usePeriodico, type Ciudad, type Rio } from './data'
 import { areaKm2, COTA_ALERTA, COTA_EVAC, dentro, distanciaKm, FRANJAS, RECORD_1983_FORMOSA, resumen, variacion24, estacionado, vigilar, type BarrioDatos } from './sim'
 
 type FC<G extends GeoJSON.Geometry, P> = GeoJSON.FeatureCollection<G, P>
@@ -105,7 +105,7 @@ export default function App() {
   const [satelite, setSatelite] = useState(() => { try { return localStorage.getItem('base') === 'satelite' } catch { return false } })
   useEffect(() => { try { localStorage.setItem('base', satelite ? 'satelite' : 'mapa') } catch { /* sin almacenamiento */ } }, [satelite])
 
-  const rio = usePeriodico(`rio-${ciudad}`, () => cargarRio(ciudad), 15)
+  const rio = usePeriodico<Rio>(`rio-${ciudad}`, (previo, avance) => cargarRio(ciudad, previo, avance), 15)
   const clima = usePeriodico(`clima-${ciudad}`, () => cargarClima(ciudad), 30)
   const zonas = usePeriodico('zonas', () => json<Zonas>('./data/zonas.geojson'), 60).data
   const barrios = usePeriodico('barrios', () => json<Barrios>('./data/barrios.geojson'), 60).data

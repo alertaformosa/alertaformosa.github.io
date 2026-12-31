@@ -21,7 +21,7 @@ export type Rio = {
 export type Cargado<T> = { data?: T; consultado?: number; error?: boolean }
 
 /** Consulta periódica. Ante una falla conserva el último dato válido y su fecha de consulta. */
-export function usePeriodico<T>(clave: string, cargar: () => Promise<T>, minutos = 15): Cargado<T> {
+export function usePeriodico<T>(clave: string, cargar: (previo: T | undefined, avance: (parcial: T) => void) => Promise<T>, minutos = 15): Cargado<T> {
   const [estado, setEstado] = useState<Cargado<T>>({})
   useEffect(() => {
     let vivo = true
@@ -31,13 +31,15 @@ export function usePeriodico<T>(clave: string, cargar: () => Promise<T>, minutos
     let ultimoPedido = 0
     const pedir = () => {
       ultimoPedido = Date.now()
-      return cargar()
-        .then((data) => {
-          const nuevo = { data, consultado: Date.now() }
-          try { localStorage.setItem(clave, JSON.stringify(nuevo)) } catch { /* sin espacio */ }
-          guardado = nuevo
-          if (vivo) setEstado(nuevo)
-        })
+      // Permite mostrar lo que ya llegó sin esperar a la fuente más lenta
+      const guardar = (data: T) => {
+        const nuevo = { data, consultado: Date.now() }
+        try { localStorage.setItem(clave, JSON.stringify(nuevo)) } catch { /* sin espacio */ }
+        guardado = nuevo
+        if (vivo) setEstado(nuevo)
+      }
+      return cargar(guardado.data, guardar)
+        .then(guardar)
         .catch(() => vivo && setEstado({ ...guardado, error: true }))
     }
     pedir()
@@ -56,35 +58,56 @@ export async function json<T>(url: string): Promise<T> {
   return r.json()
 }
 
-export async function cargarRio(ciudad: Ciudad): Promise<Rio> {
+type Lecturas = Record<string, { altura: number; fecha: string } | null>
+
+/** La altura se informa apenas responde alguna fuente (`avance`); el historial y el pronóstico se suman al llegar. */
+export async function cargarRio(ciudad: Ciudad, previo?: Rio, avance?: (parcial: Rio) => void): Promise<Rio> {
   const id = ESTACION[ciudad]
   const dia = (d: number) => new Date(Date.now() + d * 86400_000).toISOString().slice(0, 10)
   type Obs = { timestart: string; valor: number }
   type Corrida = { forecast_date: string; series: { pronosticos: { timestart: string; valor: number; qualifier: string }[] }[] }
-  const [obs, corrida, pna] = await Promise.all([
-    json<Obs[]>(`${INA}/obs/puntual/series/${id}/observaciones?timestart=${dia(-30)}&timeend=${dia(2)}`),
-    json<Corrida>(`${INA}/sim/calibrados/312/corridas/last?estacion_id=${id}&var_id=2&includeProno=true`).catch(() => null),
-    json<Record<string, { altura: number; fecha: string } | null>>(PNA)
-      // Si la función falla, queda la copia publicada con el sitio (con su fecha)
-      .catch(() => json<Record<string, { altura: number; fecha: string } | null>>('./data/prefectura.json'))
-      .catch(() => null),
-  ])
-  const puntos = obs.map((o) => ({ t: o.timestart, v: o.valor })).sort((a, b) => a.t.localeCompare(b.t))
 
-  const porFecha = new Map<string, Record<string, number>>()
-  for (const p of corrida?.series[0]?.pronosticos ?? []) {
-    porFecha.set(p.timestart, { ...porFecha.get(p.timestart), [p.qualifier]: p.valor })
+  let { obs, prono, emitido, ultimo } = previo ?? { obs: [], prono: [] } as Partial<Rio> as Rio
+  let pna: Lecturas | null = null
+
+  const armar = (): Rio => {
+    const candidatos: NonNullable<Rio['ultimo']>[] = obs.length ? [{ ...obs[obs.length - 1], fuente: 'INA (registro PNA)' }] : []
+    const p = pna?.[ciudad.toLowerCase()]
+    if (p) candidatos.push({ t: p.fecha, v: p.altura, fuente: 'Prefectura Naval Argentina' })
+    // Nunca se retrocede a una lectura más vieja que la ya mostrada
+    if (ultimo) candidatos.push(ultimo)
+    ultimo = candidatos.sort((a, b) => Date.parse(b.t) - Date.parse(a.t))[0]
+    return { obs, prono, emitido, ultimo }
   }
-  const prono = [...porFecha]
-    .filter(([, q]) => q.main != null)
-    .map(([t, q]) => ({ t, v: q.main, lo: q.inferior ?? q.lower ?? q.main, hi: q.superior ?? q.upper ?? q.main }))
-    .sort((a, b) => a.t.localeCompare(b.t))
+  const mostrar = () => { const r = armar(); if (r.ultimo) avance?.(r) }
 
-  const candidatos = puntos.length ? [{ ...puntos[puntos.length - 1], fuente: 'INA (registro PNA)' }] : []
-  const p = pna?.[ciudad.toLowerCase()]
-  if (p) candidatos.push({ t: p.fecha, v: p.altura, fuente: 'Prefectura Naval Argentina' })
-  candidatos.sort((a, b) => Date.parse(b.t) - Date.parse(a.t))
-  return { obs: puntos, prono, emitido: corrida?.forecast_date, ultimo: candidatos[0] }
+  // La copia publicada con el sitio llega enseguida (con su fecha); la consulta en vivo la reemplaza
+  const copia = json<Lecturas>('./data/prefectura.json').then((d) => { if (!pna) { pna = d; mostrar() } }).catch(() => {})
+  const enVivo = json<Lecturas>(PNA).then((d) => { pna = d; mostrar(); return true }).catch(() => false)
+
+  const historico = json<Obs[]>(`${INA}/obs/puntual/series/${id}/observaciones?timestart=${dia(-30)}&timeend=${dia(2)}`).then((d) => {
+    obs = d.map((o) => ({ t: o.timestart, v: o.valor })).sort((a, b) => a.t.localeCompare(b.t))
+    mostrar()
+    return true
+  }).catch(() => false)
+
+  const pronostico = json<Corrida>(`${INA}/sim/calibrados/312/corridas/last?estacion_id=${id}&var_id=2&includeProno=true`).then((corrida) => {
+    const porFecha = new Map<string, Record<string, number>>()
+    for (const p of corrida.series[0]?.pronosticos ?? []) {
+      porFecha.set(p.timestart, { ...porFecha.get(p.timestart), [p.qualifier]: p.valor })
+    }
+    prono = [...porFecha]
+      .filter(([, q]) => q.main != null)
+      .map(([t, q]) => ({ t, v: q.main, lo: q.inferior ?? q.lower ?? q.main, hi: q.superior ?? q.upper ?? q.main }))
+      .sort((a, b) => a.t.localeCompare(b.t))
+    emitido = corrida.forecast_date
+    mostrar()
+  }).catch(() => {})
+
+  const [hayPrefectura, hayINA] = await Promise.all([enVivo, historico, pronostico, copia])
+  // Sin ninguna fuente en vivo se avisa que los datos pueden no ser actuales
+  if (!hayPrefectura && !hayINA) throw new Error('sin respuesta')
+  return armar()
 }
 
 export type Clima = {
