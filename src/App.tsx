@@ -306,7 +306,7 @@ export default function App() {
               </div>
               <Instalar />
               <p className="nota">Herramienta ciudadana, no oficial. No reemplaza a Defensa Civil ni a Prefectura.</p>
-              <p className="nota creditos">Desarrollado por <b>Lic. Alejandro Cano</b></p>
+              <p className="nota creditos">Desarrollado por <a href="https://www.instagram.com/alecano.elpela/" target="_blank" rel="noreferrer">Lic. Alejandro Cano</a></p>
             </>}
 
             {pestana === 'Más' && <div className="accesos">
