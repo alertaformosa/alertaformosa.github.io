@@ -14,6 +14,8 @@ export type DatosTarjeta = {
   variacion: number | null
   /** Horas que abarca la variación; null si es entre los dos últimos registros diarios */
   horas: number | null
+  /** Sin cambios en las últimas 6 h */
+  estacionado: boolean
 }
 
 const W = 1080, H = 1920
@@ -62,9 +64,9 @@ function dibujar(d: DatosTarjeta): HTMLCanvasElement {
   escribir('m', izquierda + anchoNumero + 20, 670, 110, 800, '#b7e4d9', 'left')
 
   const v = d.variacion
-  if (v != null) {
-    const cm = Math.round(v * 100)
-    const tendencia = cm > 0 ? '▲ CRECIENDO' : cm < 0 ? '▼ BAJANDO' : '► ESTABLE'
+  if (v != null || d.estacionado) {
+    const cm = Math.round((v ?? 0) * 100)
+    const tendencia = d.estacionado ? '► ESTACIONADO' : cm > 0 ? '▲ CRECIENDO' : cm < 0 ? '▼ BAJANDO' : '► ESTABLE'
     const detalle = cm === 0 ? '' : `  ${cm > 0 ? '+' : ''}${cm} cm${d.horas ? ` en ${d.horas} h` : ''}`
     caja(140, 780, W - 280, 100, 24, 'rgba(255,255,255,.14)')
     escribir(tendencia + detalle, W / 2, 832, 48, 800, '#fff', 'center', W - 340)
@@ -115,18 +117,18 @@ export default function TarjetaRio({ datos, cerrar }: { datos: DatosTarjeta; cer
   const dialogo = useRef<HTMLDialogElement>(null)
   // La imagen se prepara al abrir: el menú de compartir exige que no haya esperas después del toque
   const [imagen, setImagen] = useState<{ archivo: File; url: string } | null>(null)
-  const { ciudad, altura, fecha, fuente, variacion, horas } = datos
+  const { ciudad, altura, fecha, fuente, variacion, horas, estacionado } = datos
 
   useEffect(() => { dialogo.current?.showModal() }, [])
   useEffect(() => {
     let url = '', vivo = true
-    dibujar({ ciudad, altura, fecha, fuente, variacion, horas }).toBlob((blob) => {
+    dibujar({ ciudad, altura, fecha, fuente, variacion, horas, estacionado }).toBlob((blob) => {
       if (!blob || !vivo) return
       url = URL.createObjectURL(blob)
       setImagen({ archivo: new File([blob], `rio-${ciudad.toLowerCase()}-${fecha.slice(0, 10)}.png`, { type: 'image/png' }), url })
     }, 'image/png')
     return () => { vivo = false; if (url) URL.revokeObjectURL(url) }
-  }, [ciudad, altura, fecha, fuente, variacion, horas])
+  }, [ciudad, altura, fecha, fuente, variacion, horas, estacionado])
 
   const puede = !!imagen && !!navigator.canShare?.({ files: [imagen.archivo] })
   // Solo la imagen: si se agrega texto o enlace, algunas apps descartan el archivo

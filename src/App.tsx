@@ -13,7 +13,7 @@ import { Cuenca, Fecha, Guia, Icono, Instalar, InvitarInstalar, Reportar } from 
 import { Enlaces } from './Enlaces'
 import TarjetaRio from './TarjetaRio'
 import { cargarClima, cargarRio, CENTRO, fmtDia, fmtFecha, json, num, usePeriodico, type Ciudad } from './data'
-import { areaKm2, COTA_ALERTA, COTA_EVAC, dentro, distanciaKm, FRANJAS, RECORD_1983_FORMOSA, resumen, variacion24, vigilar, type BarrioDatos } from './sim'
+import { areaKm2, COTA_ALERTA, COTA_EVAC, dentro, distanciaKm, FRANJAS, RECORD_1983_FORMOSA, resumen, variacion24, estacionado, vigilar, type BarrioDatos } from './sim'
 
 type FC<G extends GeoJSON.Geometry, P> = GeoJSON.FeatureCollection<G, P>
 type Zonas = FC<GeoJSON.MultiPolygon, { clase: number }>
@@ -113,7 +113,8 @@ export default function App() {
   const historial = usePeriodico('historial', () => json<Record<string, [string, number][]>>('./data/historial.json'), 15).data
   const cambio = ultimo?.fuente.startsWith('Prefectura') ? variacion24(historial?.[ciudad.toLowerCase()] ?? [], ultimo) : null
   const ref = cambio ? cambio.cm / 100 : delta
-  const tendencia = ref == null ? '—' : ref > 0.01 ? '▲ Creciendo' : ref < -0.01 ? '▼ Bajando' : '► Estable'
+  const quieto = !!ultimo?.fuente.startsWith('Prefectura') && estacionado(historial?.[ciudad.toLowerCase()] ?? [], ultimo)
+  const tendencia = quieto ? '► Estacionado' : ref == null ? '—' : ref > 0.01 ? '▲ Creciendo' : ref < -0.01 ? '▼ Bajando' : '► Estable'
   const prono = rio.data?.prono ?? []
   const maxProno = prono.length ? Math.max(...prono.map((p) => p.v)) : null
   const nivel = !ultimo ? 'sin' : ultimo.v >= COTA_EVAC[ciudad] ? 'evac' : ultimo.v >= COTA_ALERTA[ciudad] ? 'alerta' : 'normal'
@@ -434,7 +435,7 @@ export default function App() {
         </aside>
       </main>
       {tarjeta && ultimo && <TarjetaRio cerrar={() => setTarjeta(false)} datos={{ ciudad, altura: ultimo.v, fecha: ultimo.t, fuente: ultimo.fuente,
-        variacion: ref, horas: cambio?.horas ?? null }} />}
+        variacion: ref, horas: cambio?.horas ?? null, estacionado: quieto }} />}
     </div>
   )
 }

@@ -79,6 +79,14 @@ export function variacion24(historial: [string, number][], ultimo: { t: string; 
   return mejor ? { cm: Math.round((ultimo.v - mejor[1]) * 100), horas: Math.round((Date.parse(ultimo.t) - Date.parse(mejor[0])) / 3600_000), antes: mejor } : null
 }
 
+/** Estacionado: la lectura de al menos 6 h antes (hasta 12 h) y todas las posteriores marcan lo mismo que la última. */
+export function estacionado(historial: [string, number][], ultimo: { t: string; v: number }) {
+  const fin = Date.parse(ultimo.t)
+  const previas = historial.map(([t, v]) => ({ edad: (fin - Date.parse(t)) / 3600_000, v })).filter((p) => p.edad > 0)
+  const desde = Math.min(...previas.map((p) => p.edad).filter((e) => e >= 6))
+  return desde <= 12 && previas.every((p) => p.edad > desde || p.v === ultimo.v)
+}
+
 export type Vigilado = { id: string; nombre: string; punto: [number, number]; nivel: 'alerta' | 'atencion'; motivos: string[] }
 export type BarrioDatos = { nombre: string; osm: string; franjas?: number[]; distAgua?: number; curso?: string }
 
