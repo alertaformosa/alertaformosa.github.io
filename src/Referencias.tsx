@@ -5,7 +5,7 @@ import type { Capas } from './MapView'
 import { FRANJAS } from './sim'
 
 export default function Referencias({ ciudad, capas, reportes, centros, fechaAgua }: { fechaAgua: string | undefined; ciudad: Ciudad; capas: Capas; reportes: boolean; centros: boolean }) {
-  const [abierto, setAbierto] = useState(innerWidth >= 900)
+  const [abierto, setAbierto] = useState(false)
   const formosa = ciudad === 'Formosa'
   if (!abierto) return <button className="ref-boton" onClick={() => setAbierto(true)}><i className="bi bi-list-ul" aria-hidden="true" /> Referencias</button>
   return (

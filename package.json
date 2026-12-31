@@ -11,6 +11,7 @@
     "fetch:pna": "node scripts/fetch_prefectura.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^6.0.2",
     "@supabase/supabase-js": "^2.121.0",
     "bootstrap-icons": "^1.13.2",
     "maplibre-gl": "^6.23.1",

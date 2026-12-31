@@ -75,6 +75,16 @@ function useEnLinea() {
   return on
 }
 
+// Evolución de los últimos días, sin ejes: el detalle está en la sección Río
+function Curva({ valores }: { valores: number[] }) {
+  if (valores.length < 3) return null
+  const min = Math.min(...valores), rango = Math.max(...valores) - min || 1
+  const puntos = valores.map((v, i) => `${(i / (valores.length - 1)) * 100},${36 - ((v - min) / rango) * 32}`).join(' ')
+  return <svg className="curva" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="Evolución de los últimos 14 días">
+    <polygon points={`0,40 ${puntos} 100,40`} /><polyline points={puntos} />
+  </svg>
+}
+
 const comoLlegar = (p: number[]) => `https://www.google.com/maps/dir/?api=1&destination=${p[1]},${p[0]}`
 
 export default function App() {
@@ -115,6 +125,7 @@ export default function App() {
   const ref = cambio ? cambio.cm / 100 : delta
   const quieto = !!ultimo?.fuente.startsWith('Prefectura') && estacionado(historial?.[ciudad.toLowerCase()] ?? [], ultimo)
   const tendencia = quieto ? '► Estacionado' : ref == null ? '—' : ref > 0.01 ? '▲ Creciendo' : ref < -0.01 ? '▼ Bajando' : '► Estable'
+  const curva = ultimo ? [...obs.slice(-14).map((o) => o.v), ultimo.v] : []
   const prono = rio.data?.prono ?? []
   const maxProno = prono.length ? Math.max(...prono.map((p) => p.v)) : null
   const nivel = !ultimo ? 'sin' : ultimo.v >= COTA_EVAC[ciudad] ? 'evac' : ultimo.v >= COTA_ALERTA[ciudad] ? 'alerta' : 'normal'
@@ -201,23 +212,40 @@ export default function App() {
     <div className="app">
       <header>
         <div className="marca"><span aria-hidden="true"><Icono n="water" /></span><div><h1>AlertaFormosa</h1><small>Río, terreno y emergencias</small></div></div>
+        <div className="titulo">
+          <h2>Río Paraguay en {ciudad}</h2>
+          {ultimo && <small>Puerto {ciudad === 'Formosa' ? 'Formosa' : 'Pilcomayo'} · {ultimo.fuente} · {fmtFecha(ultimo.t)}{antiguedadH > 12 ? ` · DATO DE HACE ${Math.round(antiguedadH)} h` : ''}</small>}
+        </div>
         <select value={ciudad} onChange={(e) => { setCiudad(e.target.value as Ciudad); setPunto(null) }} aria-label="Localidad">
           <option>Formosa</option><option>Clorinda</option>
         </select>
-        <div className={`estado ${nivel}`} role="status">
+        {ultimo && <button className="boton-estados" onClick={() => setTarjeta(true)}><Icono n="whatsapp" /> <Icono n="instagram" /> <span>Compartir<span className="largo"> en tu estado</span></span></button>}
+        <a className="sos" href="tel:911"><Icono n="telephone-fill" /> 911</a>
+        <div className={`indicadores ${nivel}`} role="status">
           {ultimo ? <>
-            <strong>{num(ultimo.v)} m</strong>
-            <span className="situacion"><span className="largo">{{ evac: 'SOBRE COTA DE EVACUACIÓN', alerta: 'ALERTA', normal: 'Bajo cota de alerta', sin: '' }[nivel]}</span><span className="corto">{{ evac: 'EVACUACIÓN', alerta: 'ALERTA', normal: 'Normal', sin: '' }[nivel]}</span></span> <span>{tendencia}</span>
-            {cambio && <span className="cambio" title={`Contra ${num(cambio.antes[1])} m del ${fmtFecha(cambio.antes[0])} (Prefectura)`}><b>{cambio.cm > 0 ? '+' : ''}{cambio.cm} cm</b> en {cambio.horas} h</span>}
-            <span className="referencias-rio">{MARCAS[ciudad].filter((m) => m.nombre === 'Evacuación' || m.nombre.includes('1983')).map((m) => {
+            <div className="kpi actual">
+              <div>
+                <small>Altura actual</small>
+                <strong>{num(ultimo.v)} m</strong>
+                <span className="situacion">{{ evac: 'Sobre cota de evacuación', alerta: 'En alerta', normal: 'Bajo cota de alerta', sin: '' }[nivel]}</span>
+              </div>
+              <Curva valores={curva} />
+            </div>
+            <div className="kpi">
+              <small>Tendencia</small>
+              <b>{tendencia}</b>
+              <i title={cambio ? `Contra ${num(cambio.antes[1])} m del ${fmtFecha(cambio.antes[0])} (Prefectura)` : undefined}>{cambio ? `${cambio.cm > 0 ? '+' : ''}${cambio.cm} cm en ${cambio.horas} h` : ' '}</i>
+            </div>
+            {MARCAS[ciudad].filter((m) => m.nombre === 'Evacuación' || m.nombre.includes('1983')).reverse().map((m) => {
               const d = Math.round((ultimo.v - m.v) * 100)
-              return <span key={m.nombre} style={{ borderColor: m.color }}>{m.nombre.split(' (')[0]} <b>{num(m.v)} m</b> <i>{d > 0 ? `${m.nombre === 'Evacuación' ? 'superada' : 'superado'} por ${d} cm` : `faltan ${-d} cm`}</i></span>
-            })}</span>
-            <small>Puerto {ciudad === 'Formosa' ? 'Formosa' : 'Pilcomayo'} · {ultimo.fuente} · {fmtFecha(ultimo.t)}{antiguedadH > 12 ? ` · DATO DE HACE ${Math.round(antiguedadH)} h` : ''}</small>
-            <button className="boton-estados" onClick={() => setTarjeta(true)}><Icono n="whatsapp" /> <Icono n="instagram" /> Compartir esta altura en tu estado</button>
-          </> : <span>{rio.error ? 'No se pudo obtener la altura del río' : 'Consultando altura del río…'}</span>}
+              return <div key={m.nombre} className="kpi">
+                <small><em style={{ background: m.color }} />{m.nombre.split(' (')[0]}</small>
+                <b>{num(m.v)} m</b>
+                <i>{d > 0 ? `${m.nombre === 'Evacuación' ? 'superada' : 'superado'} por ${d} cm` : `faltan ${-d} cm`}</i>
+              </div>
+            })}
+          </> : <div className="kpi">{rio.error ? 'No se pudo obtener la altura del río' : 'Consultando altura del río…'}</div>}
         </div>
-        <a className="sos" href="tel:911">911</a>
         <Enlaces clase="en-cabecera" />
       </header>
       {(!enLinea || rio.error) && <div className="aviso">
@@ -243,8 +271,10 @@ export default function App() {
             onPointerUp={(e) => { if (arrastre.current != null) moverHoja(e.clientY - arrastre.current); arrastre.current = null }}
             onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && moverHoja(0)} />
           <nav>
-            {PESTANAS.map((p) => <button key={p} className={p === pestana || (p === 'Más' && (SECCIONES as readonly string[]).includes(pestana)) ? 'activa' : ''} onClick={() => p === 'Inicio' ? irAInicio() : elegirPestana(p)}>
+            {PESTANAS.map((p) => <button key={p} className={`${p === 'Más' ? 'mas' : ''} ${p === pestana || (p === 'Más' && (SECCIONES as readonly string[]).includes(pestana)) ? 'activa' : ''}`} onClick={() => p === 'Inicio' ? irAInicio() : elegirPestana(p)}>
               <Icono n={ICONOS[p]} />{p}</button>)}
+            <span className="grupo">Información</span>
+            {SECCIONES.map((x) => <button key={x} className={`solo-pc ${x === pestana ? 'activa' : ''}`} onClick={() => elegirPestana(x)}><Icono n={ICONOS[x]} />{x}</button>)}
           </nav>
           <div className="panel">
 
@@ -435,7 +465,7 @@ export default function App() {
         </aside>
       </main>
       {tarjeta && ultimo && <TarjetaRio cerrar={() => setTarjeta(false)} datos={{ ciudad, altura: ultimo.v, fecha: ultimo.t, fuente: ultimo.fuente,
-        variacion: ref, horas: cambio?.horas ?? null, estacionado: quieto }} />}
+        variacion: ref, horas: cambio?.horas ?? null, estacionado: quieto, curva }} />}
     </div>
   )
 }
