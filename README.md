@@ -50,6 +50,9 @@ La web consulta la función `supabase/functions/alturas` (proyecto Supabase `ale
 desde São Paulo y guarda la respuesta 15 minutos. Desde GitHub o desde Estados Unidos, PNA no responde.
 `public/data/prefectura.json` es solo una copia de respaldo (`npm run fetch:pna` la renueva desde una PC).
 
+Si el certificado de PNA está vencido, la función acepta únicamente ese certificado, identificado
+por su huella (`supabase/functions/alturas/tls-fijado.ts`).
+
     npx supabase functions deploy alturas --project-ref kwsfdfpicqciqcrzslms --no-verify-jwt --use-api
 
 El plan gratuito de Supabase puede pausar proyectos con poca actividad: revisar el panel antes de una crecida.
